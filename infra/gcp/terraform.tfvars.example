@@ -1,0 +1,4 @@
+project_id             = "<your-project-id>"
+region                 = "<your-region>"
+deploy_service_account = "ed-arch-deploy@<your-project-id>.iam.gserviceaccount.com"
+migration_operators    = ["user:you@example.com"]

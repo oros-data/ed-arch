@@ -1,0 +1,1640 @@
+{
+  "tables": [
+    {
+      "table": "event_identifiers"
+    },
+    {
+      "table": "event_types"
+    },
+    {
+      "table": "events"
+    },
+    {
+      "table": "identifier_types"
+    },
+    {
+      "table": "identifiers"
+    },
+    {
+      "table": "projects"
+    },
+    {
+      "table": "sources"
+    },
+    {
+      "table": "user_identifiers"
+    },
+    {
+      "table": "user_merge_conflicts"
+    },
+    {
+      "table": "users"
+    }
+  ],
+  "columns": [
+    {
+      "table": "event_identifiers",
+      "position": 1,
+      "column": "id",
+      "type": "uuid",
+      "not_null": true,
+      "default": "gen_random_uuid()",
+      "identity": ""
+    },
+    {
+      "table": "event_identifiers",
+      "position": 2,
+      "column": "event_id",
+      "type": "uuid",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "event_identifiers",
+      "position": 3,
+      "column": "identifier_id",
+      "type": "uuid",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "event_identifiers",
+      "position": 4,
+      "column": "identifier_type_id",
+      "type": "uuid",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "event_identifiers",
+      "position": 5,
+      "column": "event_time",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "event_identifiers",
+      "position": 6,
+      "column": "user_id",
+      "type": "uuid",
+      "not_null": false,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "event_identifiers",
+      "position": 7,
+      "column": "created_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default": "now()",
+      "identity": ""
+    },
+    {
+      "table": "event_identifiers",
+      "position": 8,
+      "column": "updated_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default": "now()",
+      "identity": ""
+    },
+    {
+      "table": "event_types",
+      "position": 1,
+      "column": "id",
+      "type": "uuid",
+      "not_null": true,
+      "default": "gen_random_uuid()",
+      "identity": ""
+    },
+    {
+      "table": "event_types",
+      "position": 2,
+      "column": "name",
+      "type": "character varying(255)",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "event_types",
+      "position": 3,
+      "column": "requires_user",
+      "type": "boolean",
+      "not_null": true,
+      "default": "false",
+      "identity": ""
+    },
+    {
+      "table": "event_types",
+      "position": 4,
+      "column": "created_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default": "now()",
+      "identity": ""
+    },
+    {
+      "table": "event_types",
+      "position": 5,
+      "column": "updated_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default": "now()",
+      "identity": ""
+    },
+    {
+      "table": "events",
+      "position": 1,
+      "column": "id",
+      "type": "uuid",
+      "not_null": true,
+      "default": "gen_random_uuid()",
+      "identity": ""
+    },
+    {
+      "table": "events",
+      "position": 2,
+      "column": "project_id",
+      "type": "uuid",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "events",
+      "position": 3,
+      "column": "source_id",
+      "type": "uuid",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "events",
+      "position": 4,
+      "column": "dedup_key",
+      "type": "bytea",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "events",
+      "position": 5,
+      "column": "position",
+      "type": "integer",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "events",
+      "position": 6,
+      "column": "receipt_id",
+      "type": "uuid",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "events",
+      "position": 7,
+      "column": "event_type_id",
+      "type": "uuid",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "events",
+      "position": 8,
+      "column": "event_time",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "events",
+      "position": 9,
+      "column": "received_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "events",
+      "position": 10,
+      "column": "event_properties",
+      "type": "jsonb",
+      "not_null": true,
+      "default": "'{}'::jsonb",
+      "identity": ""
+    },
+    {
+      "table": "events",
+      "position": 11,
+      "column": "user_properties",
+      "type": "jsonb",
+      "not_null": true,
+      "default": "'{}'::jsonb",
+      "identity": ""
+    },
+    {
+      "table": "events",
+      "position": 12,
+      "column": "created_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default": "now()",
+      "identity": ""
+    },
+    {
+      "table": "events",
+      "position": 13,
+      "column": "updated_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default": "now()",
+      "identity": ""
+    },
+    {
+      "table": "identifier_types",
+      "position": 1,
+      "column": "id",
+      "type": "uuid",
+      "not_null": true,
+      "default": "gen_random_uuid()",
+      "identity": ""
+    },
+    {
+      "table": "identifier_types",
+      "position": 2,
+      "column": "name",
+      "type": "character varying(255)",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "identifier_types",
+      "position": 3,
+      "column": "is_hard",
+      "type": "boolean",
+      "not_null": true,
+      "default": "false",
+      "identity": ""
+    },
+    {
+      "table": "identifier_types",
+      "position": 4,
+      "column": "created_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default": "now()",
+      "identity": ""
+    },
+    {
+      "table": "identifier_types",
+      "position": 5,
+      "column": "updated_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default": "now()",
+      "identity": ""
+    },
+    {
+      "table": "identifiers",
+      "position": 1,
+      "column": "id",
+      "type": "uuid",
+      "not_null": true,
+      "default": "gen_random_uuid()",
+      "identity": ""
+    },
+    {
+      "table": "identifiers",
+      "position": 2,
+      "column": "project_id",
+      "type": "uuid",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "identifiers",
+      "position": 3,
+      "column": "identifier_type_id",
+      "type": "uuid",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "identifiers",
+      "position": 4,
+      "column": "value_bidx",
+      "type": "bytea",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "identifiers",
+      "position": 5,
+      "column": "bidx_key_version",
+      "type": "smallint",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "identifiers",
+      "position": 6,
+      "column": "value_enc",
+      "type": "bytea",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "identifiers",
+      "position": 7,
+      "column": "enc_key_version",
+      "type": "smallint",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "identifiers",
+      "position": 8,
+      "column": "created_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default": "now()",
+      "identity": ""
+    },
+    {
+      "table": "identifiers",
+      "position": 9,
+      "column": "updated_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default": "now()",
+      "identity": ""
+    },
+    {
+      "table": "projects",
+      "position": 1,
+      "column": "id",
+      "type": "uuid",
+      "not_null": true,
+      "default": "gen_random_uuid()",
+      "identity": ""
+    },
+    {
+      "table": "projects",
+      "position": 2,
+      "column": "slug",
+      "type": "character varying(63)",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "projects",
+      "position": 3,
+      "column": "name",
+      "type": "character varying(255)",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "projects",
+      "position": 4,
+      "column": "is_active",
+      "type": "boolean",
+      "not_null": true,
+      "default": "true",
+      "identity": ""
+    },
+    {
+      "table": "projects",
+      "position": 5,
+      "column": "created_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default": "now()",
+      "identity": ""
+    },
+    {
+      "table": "projects",
+      "position": 6,
+      "column": "updated_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default": "now()",
+      "identity": ""
+    },
+    {
+      "table": "sources",
+      "position": 1,
+      "column": "id",
+      "type": "uuid",
+      "not_null": true,
+      "default": "gen_random_uuid()",
+      "identity": ""
+    },
+    {
+      "table": "sources",
+      "position": 2,
+      "column": "name",
+      "type": "character varying(255)",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "sources",
+      "position": 3,
+      "column": "type",
+      "type": "text",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "sources",
+      "position": 4,
+      "column": "is_active",
+      "type": "boolean",
+      "not_null": true,
+      "default": "true",
+      "identity": ""
+    },
+    {
+      "table": "sources",
+      "position": 5,
+      "column": "created_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default": "now()",
+      "identity": ""
+    },
+    {
+      "table": "sources",
+      "position": 6,
+      "column": "updated_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default": "now()",
+      "identity": ""
+    },
+    {
+      "table": "sources",
+      "position": 7,
+      "column": "slug",
+      "type": "character varying(63)",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "user_identifiers",
+      "position": 1,
+      "column": "id",
+      "type": "uuid",
+      "not_null": true,
+      "default": "gen_random_uuid()",
+      "identity": ""
+    },
+    {
+      "table": "user_identifiers",
+      "position": 2,
+      "column": "user_id",
+      "type": "uuid",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "user_identifiers",
+      "position": 3,
+      "column": "identifier_id",
+      "type": "uuid",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "user_identifiers",
+      "position": 4,
+      "column": "is_hard",
+      "type": "boolean",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "user_identifiers",
+      "position": 5,
+      "column": "created_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default": "now()",
+      "identity": ""
+    },
+    {
+      "table": "user_identifiers",
+      "position": 6,
+      "column": "updated_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default": "now()",
+      "identity": ""
+    },
+    {
+      "table": "user_merge_conflicts",
+      "position": 1,
+      "column": "id",
+      "type": "uuid",
+      "not_null": true,
+      "default": "gen_random_uuid()",
+      "identity": ""
+    },
+    {
+      "table": "user_merge_conflicts",
+      "position": 2,
+      "column": "project_id",
+      "type": "uuid",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "user_merge_conflicts",
+      "position": 3,
+      "column": "event_id",
+      "type": "uuid",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "user_merge_conflicts",
+      "position": 4,
+      "column": "matched_user_id",
+      "type": "uuid",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "user_merge_conflicts",
+      "position": 5,
+      "column": "conflicting_user_id",
+      "type": "uuid",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "user_merge_conflicts",
+      "position": 6,
+      "column": "matched_identifier_id",
+      "type": "uuid",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "user_merge_conflicts",
+      "position": 7,
+      "column": "conflicting_identifier_id",
+      "type": "uuid",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "user_merge_conflicts",
+      "position": 8,
+      "column": "reason",
+      "type": "text",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "user_merge_conflicts",
+      "position": 9,
+      "column": "status",
+      "type": "text",
+      "not_null": true,
+      "default": "'open'::text",
+      "identity": ""
+    },
+    {
+      "table": "user_merge_conflicts",
+      "position": 10,
+      "column": "resolved_at",
+      "type": "timestamp with time zone",
+      "not_null": false,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "user_merge_conflicts",
+      "position": 11,
+      "column": "created_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default": "now()",
+      "identity": ""
+    },
+    {
+      "table": "user_merge_conflicts",
+      "position": 12,
+      "column": "updated_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default": "now()",
+      "identity": ""
+    },
+    {
+      "table": "users",
+      "position": 1,
+      "column": "id",
+      "type": "uuid",
+      "not_null": true,
+      "default": "gen_random_uuid()",
+      "identity": ""
+    },
+    {
+      "table": "users",
+      "position": 2,
+      "column": "project_id",
+      "type": "uuid",
+      "not_null": true,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "users",
+      "position": 3,
+      "column": "root_user_id",
+      "type": "uuid",
+      "not_null": false,
+      "default": null,
+      "identity": ""
+    },
+    {
+      "table": "users",
+      "position": 4,
+      "column": "created_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default": "now()",
+      "identity": ""
+    },
+    {
+      "table": "users",
+      "position": 5,
+      "column": "updated_at",
+      "type": "timestamp with time zone",
+      "not_null": true,
+      "default": "now()",
+      "identity": ""
+    }
+  ],
+  "constraints": [
+    {
+      "table": "event_identifiers",
+      "name": "event_identifiers_created_at_not_null",
+      "type": "n",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "table": "event_identifiers",
+      "name": "event_identifiers_event_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (event_id) REFERENCES events(id)"
+    },
+    {
+      "table": "event_identifiers",
+      "name": "event_identifiers_event_id_identifier_id_key",
+      "type": "u",
+      "definition": "UNIQUE (event_id, identifier_id)"
+    },
+    {
+      "table": "event_identifiers",
+      "name": "event_identifiers_event_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL event_id"
+    },
+    {
+      "table": "event_identifiers",
+      "name": "event_identifiers_event_time_not_null",
+      "type": "n",
+      "definition": "NOT NULL event_time"
+    },
+    {
+      "table": "event_identifiers",
+      "name": "event_identifiers_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL id"
+    },
+    {
+      "table": "event_identifiers",
+      "name": "event_identifiers_identifier_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (identifier_id) REFERENCES identifiers(id)"
+    },
+    {
+      "table": "event_identifiers",
+      "name": "event_identifiers_identifier_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL identifier_id"
+    },
+    {
+      "table": "event_identifiers",
+      "name": "event_identifiers_identifier_type_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (identifier_type_id) REFERENCES identifier_types(id)"
+    },
+    {
+      "table": "event_identifiers",
+      "name": "event_identifiers_identifier_type_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL identifier_type_id"
+    },
+    {
+      "table": "event_identifiers",
+      "name": "event_identifiers_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table": "event_identifiers",
+      "name": "event_identifiers_updated_at_not_null",
+      "type": "n",
+      "definition": "NOT NULL updated_at"
+    },
+    {
+      "table": "event_identifiers",
+      "name": "event_identifiers_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id)"
+    },
+    {
+      "table": "event_types",
+      "name": "event_types_created_at_not_null",
+      "type": "n",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "table": "event_types",
+      "name": "event_types_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL id"
+    },
+    {
+      "table": "event_types",
+      "name": "event_types_name_key",
+      "type": "u",
+      "definition": "UNIQUE (name)"
+    },
+    {
+      "table": "event_types",
+      "name": "event_types_name_not_null",
+      "type": "n",
+      "definition": "NOT NULL name"
+    },
+    {
+      "table": "event_types",
+      "name": "event_types_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table": "event_types",
+      "name": "event_types_requires_user_not_null",
+      "type": "n",
+      "definition": "NOT NULL requires_user"
+    },
+    {
+      "table": "event_types",
+      "name": "event_types_updated_at_not_null",
+      "type": "n",
+      "definition": "NOT NULL updated_at"
+    },
+    {
+      "table": "events",
+      "name": "events_created_at_not_null",
+      "type": "n",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "table": "events",
+      "name": "events_dedup_key_length_check",
+      "type": "c",
+      "definition": "CHECK ((octet_length(dedup_key) = 32))"
+    },
+    {
+      "table": "events",
+      "name": "events_dedup_key_not_null",
+      "type": "n",
+      "definition": "NOT NULL dedup_key"
+    },
+    {
+      "table": "events",
+      "name": "events_event_properties_not_null",
+      "type": "n",
+      "definition": "NOT NULL event_properties"
+    },
+    {
+      "table": "events",
+      "name": "events_event_time_not_null",
+      "type": "n",
+      "definition": "NOT NULL event_time"
+    },
+    {
+      "table": "events",
+      "name": "events_event_type_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (event_type_id) REFERENCES event_types(id)"
+    },
+    {
+      "table": "events",
+      "name": "events_event_type_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL event_type_id"
+    },
+    {
+      "table": "events",
+      "name": "events_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL id"
+    },
+    {
+      "table": "events",
+      "name": "events_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table": "events",
+      "name": "events_position_check",
+      "type": "c",
+      "definition": "CHECK ((\"position\" >= 0))"
+    },
+    {
+      "table": "events",
+      "name": "events_position_not_null",
+      "type": "n",
+      "definition": "NOT NULL \"position\""
+    },
+    {
+      "table": "events",
+      "name": "events_project_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (project_id) REFERENCES projects(id)"
+    },
+    {
+      "table": "events",
+      "name": "events_project_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL project_id"
+    },
+    {
+      "table": "events",
+      "name": "events_project_id_source_id_dedup_key_position_key",
+      "type": "u",
+      "definition": "UNIQUE (project_id, source_id, dedup_key, \"position\")"
+    },
+    {
+      "table": "events",
+      "name": "events_receipt_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL receipt_id"
+    },
+    {
+      "table": "events",
+      "name": "events_received_at_not_null",
+      "type": "n",
+      "definition": "NOT NULL received_at"
+    },
+    {
+      "table": "events",
+      "name": "events_source_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (source_id) REFERENCES sources(id)"
+    },
+    {
+      "table": "events",
+      "name": "events_source_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL source_id"
+    },
+    {
+      "table": "events",
+      "name": "events_updated_at_not_null",
+      "type": "n",
+      "definition": "NOT NULL updated_at"
+    },
+    {
+      "table": "events",
+      "name": "events_user_properties_not_null",
+      "type": "n",
+      "definition": "NOT NULL user_properties"
+    },
+    {
+      "table": "identifier_types",
+      "name": "identifier_types_created_at_not_null",
+      "type": "n",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "table": "identifier_types",
+      "name": "identifier_types_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL id"
+    },
+    {
+      "table": "identifier_types",
+      "name": "identifier_types_is_hard_not_null",
+      "type": "n",
+      "definition": "NOT NULL is_hard"
+    },
+    {
+      "table": "identifier_types",
+      "name": "identifier_types_name_key",
+      "type": "u",
+      "definition": "UNIQUE (name)"
+    },
+    {
+      "table": "identifier_types",
+      "name": "identifier_types_name_not_null",
+      "type": "n",
+      "definition": "NOT NULL name"
+    },
+    {
+      "table": "identifier_types",
+      "name": "identifier_types_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table": "identifier_types",
+      "name": "identifier_types_updated_at_not_null",
+      "type": "n",
+      "definition": "NOT NULL updated_at"
+    },
+    {
+      "table": "identifiers",
+      "name": "identifiers_bidx_key_version_not_null",
+      "type": "n",
+      "definition": "NOT NULL bidx_key_version"
+    },
+    {
+      "table": "identifiers",
+      "name": "identifiers_created_at_not_null",
+      "type": "n",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "table": "identifiers",
+      "name": "identifiers_enc_key_version_not_null",
+      "type": "n",
+      "definition": "NOT NULL enc_key_version"
+    },
+    {
+      "table": "identifiers",
+      "name": "identifiers_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL id"
+    },
+    {
+      "table": "identifiers",
+      "name": "identifiers_identifier_type_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (identifier_type_id) REFERENCES identifier_types(id)"
+    },
+    {
+      "table": "identifiers",
+      "name": "identifiers_identifier_type_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL identifier_type_id"
+    },
+    {
+      "table": "identifiers",
+      "name": "identifiers_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table": "identifiers",
+      "name": "identifiers_project_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (project_id) REFERENCES projects(id)"
+    },
+    {
+      "table": "identifiers",
+      "name": "identifiers_project_id_identifier_type_id_value_bidx_key",
+      "type": "u",
+      "definition": "UNIQUE (project_id, identifier_type_id, value_bidx)"
+    },
+    {
+      "table": "identifiers",
+      "name": "identifiers_project_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL project_id"
+    },
+    {
+      "table": "identifiers",
+      "name": "identifiers_updated_at_not_null",
+      "type": "n",
+      "definition": "NOT NULL updated_at"
+    },
+    {
+      "table": "identifiers",
+      "name": "identifiers_value_bidx_length_check",
+      "type": "c",
+      "definition": "CHECK ((octet_length(value_bidx) = 32))"
+    },
+    {
+      "table": "identifiers",
+      "name": "identifiers_value_bidx_not_null",
+      "type": "n",
+      "definition": "NOT NULL value_bidx"
+    },
+    {
+      "table": "identifiers",
+      "name": "identifiers_value_enc_not_null",
+      "type": "n",
+      "definition": "NOT NULL value_enc"
+    },
+    {
+      "table": "projects",
+      "name": "projects_created_at_not_null",
+      "type": "n",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "table": "projects",
+      "name": "projects_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL id"
+    },
+    {
+      "table": "projects",
+      "name": "projects_is_active_not_null",
+      "type": "n",
+      "definition": "NOT NULL is_active"
+    },
+    {
+      "table": "projects",
+      "name": "projects_name_not_null",
+      "type": "n",
+      "definition": "NOT NULL name"
+    },
+    {
+      "table": "projects",
+      "name": "projects_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table": "projects",
+      "name": "projects_slug_key",
+      "type": "u",
+      "definition": "UNIQUE (slug)"
+    },
+    {
+      "table": "projects",
+      "name": "projects_slug_not_null",
+      "type": "n",
+      "definition": "NOT NULL slug"
+    },
+    {
+      "table": "projects",
+      "name": "projects_updated_at_not_null",
+      "type": "n",
+      "definition": "NOT NULL updated_at"
+    },
+    {
+      "table": "sources",
+      "name": "sources_created_at_not_null",
+      "type": "n",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "table": "sources",
+      "name": "sources_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL id"
+    },
+    {
+      "table": "sources",
+      "name": "sources_is_active_not_null",
+      "type": "n",
+      "definition": "NOT NULL is_active"
+    },
+    {
+      "table": "sources",
+      "name": "sources_name_key",
+      "type": "u",
+      "definition": "UNIQUE (name)"
+    },
+    {
+      "table": "sources",
+      "name": "sources_name_not_null",
+      "type": "n",
+      "definition": "NOT NULL name"
+    },
+    {
+      "table": "sources",
+      "name": "sources_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table": "sources",
+      "name": "sources_slug_key",
+      "type": "u",
+      "definition": "UNIQUE (slug)"
+    },
+    {
+      "table": "sources",
+      "name": "sources_slug_not_null",
+      "type": "n",
+      "definition": "NOT NULL slug"
+    },
+    {
+      "table": "sources",
+      "name": "sources_type_not_null",
+      "type": "n",
+      "definition": "NOT NULL type"
+    },
+    {
+      "table": "sources",
+      "name": "sources_updated_at_not_null",
+      "type": "n",
+      "definition": "NOT NULL updated_at"
+    },
+    {
+      "table": "user_identifiers",
+      "name": "user_identifiers_created_at_not_null",
+      "type": "n",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "table": "user_identifiers",
+      "name": "user_identifiers_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL id"
+    },
+    {
+      "table": "user_identifiers",
+      "name": "user_identifiers_identifier_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (identifier_id) REFERENCES identifiers(id)"
+    },
+    {
+      "table": "user_identifiers",
+      "name": "user_identifiers_identifier_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL identifier_id"
+    },
+    {
+      "table": "user_identifiers",
+      "name": "user_identifiers_is_hard_not_null",
+      "type": "n",
+      "definition": "NOT NULL is_hard"
+    },
+    {
+      "table": "user_identifiers",
+      "name": "user_identifiers_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table": "user_identifiers",
+      "name": "user_identifiers_updated_at_not_null",
+      "type": "n",
+      "definition": "NOT NULL updated_at"
+    },
+    {
+      "table": "user_identifiers",
+      "name": "user_identifiers_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (user_id) REFERENCES users(id)"
+    },
+    {
+      "table": "user_identifiers",
+      "name": "user_identifiers_user_id_identifier_id_key",
+      "type": "u",
+      "definition": "UNIQUE (user_id, identifier_id)"
+    },
+    {
+      "table": "user_identifiers",
+      "name": "user_identifiers_user_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL user_id"
+    },
+    {
+      "table": "user_merge_conflicts",
+      "name": "user_merge_conflicts_conflicting_identifier_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (conflicting_identifier_id) REFERENCES identifiers(id)"
+    },
+    {
+      "table": "user_merge_conflicts",
+      "name": "user_merge_conflicts_conflicting_identifier_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL conflicting_identifier_id"
+    },
+    {
+      "table": "user_merge_conflicts",
+      "name": "user_merge_conflicts_conflicting_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (conflicting_user_id) REFERENCES users(id)"
+    },
+    {
+      "table": "user_merge_conflicts",
+      "name": "user_merge_conflicts_conflicting_user_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL conflicting_user_id"
+    },
+    {
+      "table": "user_merge_conflicts",
+      "name": "user_merge_conflicts_created_at_not_null",
+      "type": "n",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "table": "user_merge_conflicts",
+      "name": "user_merge_conflicts_distinct_users_check",
+      "type": "c",
+      "definition": "CHECK ((matched_user_id <> conflicting_user_id))"
+    },
+    {
+      "table": "user_merge_conflicts",
+      "name": "user_merge_conflicts_event_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (event_id) REFERENCES events(id)"
+    },
+    {
+      "table": "user_merge_conflicts",
+      "name": "user_merge_conflicts_event_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL event_id"
+    },
+    {
+      "table": "user_merge_conflicts",
+      "name": "user_merge_conflicts_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL id"
+    },
+    {
+      "table": "user_merge_conflicts",
+      "name": "user_merge_conflicts_matched_identifier_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (matched_identifier_id) REFERENCES identifiers(id)"
+    },
+    {
+      "table": "user_merge_conflicts",
+      "name": "user_merge_conflicts_matched_identifier_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL matched_identifier_id"
+    },
+    {
+      "table": "user_merge_conflicts",
+      "name": "user_merge_conflicts_matched_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (matched_user_id) REFERENCES users(id)"
+    },
+    {
+      "table": "user_merge_conflicts",
+      "name": "user_merge_conflicts_matched_user_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL matched_user_id"
+    },
+    {
+      "table": "user_merge_conflicts",
+      "name": "user_merge_conflicts_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table": "user_merge_conflicts",
+      "name": "user_merge_conflicts_project_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (project_id) REFERENCES projects(id)"
+    },
+    {
+      "table": "user_merge_conflicts",
+      "name": "user_merge_conflicts_project_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL project_id"
+    },
+    {
+      "table": "user_merge_conflicts",
+      "name": "user_merge_conflicts_reason_not_null",
+      "type": "n",
+      "definition": "NOT NULL reason"
+    },
+    {
+      "table": "user_merge_conflicts",
+      "name": "user_merge_conflicts_status_check",
+      "type": "c",
+      "definition": "CHECK ((status = ANY (ARRAY['open'::text, 'resolved'::text, 'dismissed'::text])))"
+    },
+    {
+      "table": "user_merge_conflicts",
+      "name": "user_merge_conflicts_status_not_null",
+      "type": "n",
+      "definition": "NOT NULL status"
+    },
+    {
+      "table": "user_merge_conflicts",
+      "name": "user_merge_conflicts_updated_at_not_null",
+      "type": "n",
+      "definition": "NOT NULL updated_at"
+    },
+    {
+      "table": "users",
+      "name": "users_created_at_not_null",
+      "type": "n",
+      "definition": "NOT NULL created_at"
+    },
+    {
+      "table": "users",
+      "name": "users_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL id"
+    },
+    {
+      "table": "users",
+      "name": "users_pkey",
+      "type": "p",
+      "definition": "PRIMARY KEY (id)"
+    },
+    {
+      "table": "users",
+      "name": "users_project_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (project_id) REFERENCES projects(id)"
+    },
+    {
+      "table": "users",
+      "name": "users_project_id_not_null",
+      "type": "n",
+      "definition": "NOT NULL project_id"
+    },
+    {
+      "table": "users",
+      "name": "users_root_user_id_check",
+      "type": "c",
+      "definition": "CHECK ((root_user_id <> id))"
+    },
+    {
+      "table": "users",
+      "name": "users_root_user_id_fkey",
+      "type": "f",
+      "definition": "FOREIGN KEY (root_user_id) REFERENCES users(id)"
+    },
+    {
+      "table": "users",
+      "name": "users_updated_at_not_null",
+      "type": "n",
+      "definition": "NOT NULL updated_at"
+    }
+  ],
+  "indexes": [
+    {
+      "table": "event_identifiers",
+      "name": "event_identifiers_event_id_identifier_id_key",
+      "definition": "CREATE UNIQUE INDEX event_identifiers_event_id_identifier_id_key ON public.event_identifiers USING btree (event_id, identifier_id)"
+    },
+    {
+      "table": "event_identifiers",
+      "name": "event_identifiers_identifier_id_event_time_idx",
+      "definition": "CREATE INDEX event_identifiers_identifier_id_event_time_idx ON public.event_identifiers USING btree (identifier_id, event_time)"
+    },
+    {
+      "table": "event_identifiers",
+      "name": "event_identifiers_pkey",
+      "definition": "CREATE UNIQUE INDEX event_identifiers_pkey ON public.event_identifiers USING btree (id)"
+    },
+    {
+      "table": "event_identifiers",
+      "name": "event_identifiers_user_id_identifier_type_id_event_time_idx",
+      "definition": "CREATE INDEX event_identifiers_user_id_identifier_type_id_event_time_idx ON public.event_identifiers USING btree (user_id, identifier_type_id, event_time) WHERE (user_id IS NOT NULL)"
+    },
+    {
+      "table": "event_types",
+      "name": "event_types_name_key",
+      "definition": "CREATE UNIQUE INDEX event_types_name_key ON public.event_types USING btree (name)"
+    },
+    {
+      "table": "event_types",
+      "name": "event_types_pkey",
+      "definition": "CREATE UNIQUE INDEX event_types_pkey ON public.event_types USING btree (id)"
+    },
+    {
+      "table": "events",
+      "name": "events_pkey",
+      "definition": "CREATE UNIQUE INDEX events_pkey ON public.events USING btree (id)"
+    },
+    {
+      "table": "events",
+      "name": "events_project_id_event_time_idx",
+      "definition": "CREATE INDEX events_project_id_event_time_idx ON public.events USING btree (project_id, event_time)"
+    },
+    {
+      "table": "events",
+      "name": "events_project_id_source_id_dedup_key_position_key",
+      "definition": "CREATE UNIQUE INDEX events_project_id_source_id_dedup_key_position_key ON public.events USING btree (project_id, source_id, dedup_key, \"position\")"
+    },
+    {
+      "table": "identifier_types",
+      "name": "identifier_types_name_key",
+      "definition": "CREATE UNIQUE INDEX identifier_types_name_key ON public.identifier_types USING btree (name)"
+    },
+    {
+      "table": "identifier_types",
+      "name": "identifier_types_pkey",
+      "definition": "CREATE UNIQUE INDEX identifier_types_pkey ON public.identifier_types USING btree (id)"
+    },
+    {
+      "table": "identifiers",
+      "name": "identifiers_pkey",
+      "definition": "CREATE UNIQUE INDEX identifiers_pkey ON public.identifiers USING btree (id)"
+    },
+    {
+      "table": "identifiers",
+      "name": "identifiers_project_id_identifier_type_id_value_bidx_key",
+      "definition": "CREATE UNIQUE INDEX identifiers_project_id_identifier_type_id_value_bidx_key ON public.identifiers USING btree (project_id, identifier_type_id, value_bidx)"
+    },
+    {
+      "table": "projects",
+      "name": "projects_pkey",
+      "definition": "CREATE UNIQUE INDEX projects_pkey ON public.projects USING btree (id)"
+    },
+    {
+      "table": "projects",
+      "name": "projects_slug_key",
+      "definition": "CREATE UNIQUE INDEX projects_slug_key ON public.projects USING btree (slug)"
+    },
+    {
+      "table": "sources",
+      "name": "sources_name_key",
+      "definition": "CREATE UNIQUE INDEX sources_name_key ON public.sources USING btree (name)"
+    },
+    {
+      "table": "sources",
+      "name": "sources_pkey",
+      "definition": "CREATE UNIQUE INDEX sources_pkey ON public.sources USING btree (id)"
+    },
+    {
+      "table": "sources",
+      "name": "sources_slug_key",
+      "definition": "CREATE UNIQUE INDEX sources_slug_key ON public.sources USING btree (slug)"
+    },
+    {
+      "table": "user_identifiers",
+      "name": "user_identifiers_hard_identifier_id_key",
+      "definition": "CREATE UNIQUE INDEX user_identifiers_hard_identifier_id_key ON public.user_identifiers USING btree (identifier_id) WHERE is_hard"
+    },
+    {
+      "table": "user_identifiers",
+      "name": "user_identifiers_identifier_id_idx",
+      "definition": "CREATE INDEX user_identifiers_identifier_id_idx ON public.user_identifiers USING btree (identifier_id)"
+    },
+    {
+      "table": "user_identifiers",
+      "name": "user_identifiers_pkey",
+      "definition": "CREATE UNIQUE INDEX user_identifiers_pkey ON public.user_identifiers USING btree (id)"
+    },
+    {
+      "table": "user_identifiers",
+      "name": "user_identifiers_user_id_identifier_id_key",
+      "definition": "CREATE UNIQUE INDEX user_identifiers_user_id_identifier_id_key ON public.user_identifiers USING btree (user_id, identifier_id)"
+    },
+    {
+      "table": "user_merge_conflicts",
+      "name": "user_merge_conflicts_conflicting_user_id_idx",
+      "definition": "CREATE INDEX user_merge_conflicts_conflicting_user_id_idx ON public.user_merge_conflicts USING btree (conflicting_user_id)"
+    },
+    {
+      "table": "user_merge_conflicts",
+      "name": "user_merge_conflicts_event_id_idx",
+      "definition": "CREATE INDEX user_merge_conflicts_event_id_idx ON public.user_merge_conflicts USING btree (event_id)"
+    },
+    {
+      "table": "user_merge_conflicts",
+      "name": "user_merge_conflicts_matched_user_id_idx",
+      "definition": "CREATE INDEX user_merge_conflicts_matched_user_id_idx ON public.user_merge_conflicts USING btree (matched_user_id)"
+    },
+    {
+      "table": "user_merge_conflicts",
+      "name": "user_merge_conflicts_open_identifiers_key",
+      "definition": "CREATE UNIQUE INDEX user_merge_conflicts_open_identifiers_key ON public.user_merge_conflicts USING btree (matched_identifier_id, conflicting_identifier_id) WHERE (status = 'open'::text)"
+    },
+    {
+      "table": "user_merge_conflicts",
+      "name": "user_merge_conflicts_pkey",
+      "definition": "CREATE UNIQUE INDEX user_merge_conflicts_pkey ON public.user_merge_conflicts USING btree (id)"
+    },
+    {
+      "table": "user_merge_conflicts",
+      "name": "user_merge_conflicts_project_id_idx",
+      "definition": "CREATE INDEX user_merge_conflicts_project_id_idx ON public.user_merge_conflicts USING btree (project_id)"
+    },
+    {
+      "table": "users",
+      "name": "users_pkey",
+      "definition": "CREATE UNIQUE INDEX users_pkey ON public.users USING btree (id)"
+    },
+    {
+      "table": "users",
+      "name": "users_project_id_idx",
+      "definition": "CREATE INDEX users_project_id_idx ON public.users USING btree (project_id)"
+    },
+    {
+      "table": "users",
+      "name": "users_root_user_id_idx",
+      "definition": "CREATE INDEX users_root_user_id_idx ON public.users USING btree (root_user_id)"
+    }
+  ],
+  "triggers": [
+    {
+      "table": "event_identifiers",
+      "name": "event_identifiers_set_updated_at",
+      "definition": "CREATE TRIGGER event_identifiers_set_updated_at BEFORE UPDATE ON public.event_identifiers FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
+    },
+    {
+      "table": "event_types",
+      "name": "event_types_set_updated_at",
+      "definition": "CREATE TRIGGER event_types_set_updated_at BEFORE UPDATE ON public.event_types FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
+    },
+    {
+      "table": "events",
+      "name": "events_set_updated_at",
+      "definition": "CREATE TRIGGER events_set_updated_at BEFORE UPDATE ON public.events FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
+    },
+    {
+      "table": "identifier_types",
+      "name": "identifier_types_set_updated_at",
+      "definition": "CREATE TRIGGER identifier_types_set_updated_at BEFORE UPDATE ON public.identifier_types FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
+    },
+    {
+      "table": "identifiers",
+      "name": "identifiers_set_updated_at",
+      "definition": "CREATE TRIGGER identifiers_set_updated_at BEFORE UPDATE ON public.identifiers FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
+    },
+    {
+      "table": "projects",
+      "name": "projects_set_updated_at",
+      "definition": "CREATE TRIGGER projects_set_updated_at BEFORE UPDATE ON public.projects FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
+    },
+    {
+      "table": "sources",
+      "name": "sources_set_updated_at",
+      "definition": "CREATE TRIGGER sources_set_updated_at BEFORE UPDATE ON public.sources FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
+    },
+    {
+      "table": "user_identifiers",
+      "name": "user_identifiers_set_updated_at",
+      "definition": "CREATE TRIGGER user_identifiers_set_updated_at BEFORE UPDATE ON public.user_identifiers FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
+    },
+    {
+      "table": "user_merge_conflicts",
+      "name": "user_merge_conflicts_set_updated_at",
+      "definition": "CREATE TRIGGER user_merge_conflicts_set_updated_at BEFORE UPDATE ON public.user_merge_conflicts FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
+    },
+    {
+      "table": "users",
+      "name": "users_set_updated_at",
+      "definition": "CREATE TRIGGER users_set_updated_at BEFORE UPDATE ON public.users FOR EACH ROW EXECUTE FUNCTION set_updated_at()"
+    }
+  ],
+  "functions": [
+    {
+      "name": "set_updated_at",
+      "definition": "CREATE OR REPLACE FUNCTION public.set_updated_at()\n RETURNS trigger\n LANGUAGE plpgsql\nAS $function$\nBEGIN\n    NEW.updated_at = now();\n    RETURN NEW;\nEND;\n$function$\n"
+    }
+  ],
+  "sequences": []
+}

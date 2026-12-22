@@ -1,0 +1,192 @@
+name: deploy-gcp
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+concurrency:
+  group: deploy-gcp
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  TOFU_VERSION: "1.11.6"
+  GCLOUD_VERSION: "593.0.0"
+  PYTHON_VERSION: "3.13.17"
+  CLOUD_SQL_PROXY_VERSION: "v2.27.0"
+  CLOUD_SQL_PROXY_SHA256: "39ed2abcaa073c3b4714585e36a904e2b1d92218c5e07c18224fb73ef4bedde5"
+  GCP_STATE_BUCKET: ${{ vars.GCP_STATE_BUCKET }}
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  TF_VAR_project_id: ${{ vars.GCP_PROJECT_ID }}
+  TF_VAR_region: ${{ vars.GCP_REGION }}
+  TF_VAR_deploy_service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+  TF_VAR_migration_operators: ${{ vars.GCP_MIGRATION_OPERATORS || '[]' }}
+  TF_VAR_state_bucket: ${{ vars.GCP_STATE_BUCKET }}
+
+jobs:
+  infra:
+    name: Apply infra/gcp and check the secrets
+    runs-on: ${{ vars.DEPLOY_RUNNER || 'ubuntu-24.04' }}
+    outputs:
+      project_id: ${{ steps.base.outputs.PROJECT_ID }}
+      registry: ${{ steps.base.outputs.REGISTRY }}
+      cloud_sql_connection_name: ${{ steps.base.outputs.CLOUD_SQL_CONNECTION_NAME }}
+      database_name: ${{ steps.base.outputs.DATABASE_NAME }}
+      migrator_service_account: ${{ steps.base.outputs.MIGRATOR_SERVICE_ACCOUNT }}
+      processor_database_user: ${{ steps.base.outputs.PROCESSOR_DATABASE_USER }}
+      smoke_token_secret_id: ${{ steps.base.outputs.SMOKE_TOKEN_SECRET_ID }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db
+        with:
+          version: ${{ env.GCLOUD_VERSION }}
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4
+        with:
+          tofu_version: ${{ env.TOFU_VERSION }}
+          tofu_wrapper: false
+      - name: tofu init
+        run: tofu -chdir=infra/gcp init -backend-config="bucket=$GCP_STATE_BUCKET"
+      - name: tofu plan
+        run: tofu -chdir=infra/gcp plan -out=base.tfplan
+      - name: tofu apply
+        run: tofu -chdir=infra/gcp apply base.tfplan
+      - name: Read the outputs
+        id: base
+        run: |
+          outputs="$(infra/gcp/deploy/base_outputs.sh)"
+          printf '%s\n' "$outputs" | tee -a "$GITHUB_OUTPUT"
+      - name: Check that every secret has a value
+        env:
+          PROJECT_ID: ${{ steps.base.outputs.PROJECT_ID }}
+          REQUIRED_SECRET_IDS: ${{ steps.base.outputs.REQUIRED_SECRET_IDS }}
+        run: infra/gcp/deploy/verify_secrets.sh
+
+  images:
+    name: Build and push the images
+    needs: infra
+    runs-on: ${{ vars.DEPLOY_RUNNER || 'ubuntu-24.04' }}
+    outputs:
+      image_tag: ${{ steps.push.outputs.image_tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db
+        with:
+          version: ${{ env.GCLOUD_VERSION }}
+      - name: Build and push
+        id: push
+        env:
+          REGISTRY: ${{ needs.infra.outputs.registry }}
+        run: |
+          tag="$(infra/gcp/deploy/push_images.sh)"
+          if [ -z "$tag" ]; then
+            echo "push_images.sh printed no image tag; read its output above" >&2
+            exit 1
+          fi
+          echo "image_tag=$tag" >> "$GITHUB_OUTPUT"
+
+  migrate:
+    name: Run the migrations and grants as the migration identity
+    needs: infra
+    runs-on: ${{ vars.DEPLOY_RUNNER || 'ubuntu-24.04' }}
+    env:
+      CLOUD_SQL_CONNECTION_NAME: ${{ needs.infra.outputs.cloud_sql_connection_name }}
+      DATABASE_NAME: ${{ needs.infra.outputs.database_name }}
+      MIGRATOR_SERVICE_ACCOUNT: ${{ needs.infra.outputs.migrator_service_account }}
+      PROCESSOR_DATABASE_USER: ${{ needs.infra.outputs.processor_database_user }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install Alembic and the models
+        run: pip install -r db/requirements.txt
+      - name: Install cloud-sql-proxy
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/cloud-sql-proxy" "https://storage.googleapis.com/cloud-sql-connectors/cloud-sql-proxy/$CLOUD_SQL_PROXY_VERSION/cloud-sql-proxy.linux.amd64"
+          echo "$CLOUD_SQL_PROXY_SHA256  $RUNNER_TEMP/cloud-sql-proxy" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/cloud-sql-proxy"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: alembic upgrade head, alembic check, processor grants
+        run: infra/gcp/deploy/migrate.sh
+
+  services:
+    name: Deploy the Cloud Run services
+    needs: [infra, images, migrate]
+    runs-on: ${{ vars.DEPLOY_RUNNER || 'ubuntu-24.04' }}
+    outputs:
+      receiver_url: ${{ steps.url.outputs.receiver_url }}
+    env:
+      TF_VAR_image_tag: ${{ needs.images.outputs.image_tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4
+        with:
+          tofu_version: ${{ env.TOFU_VERSION }}
+          tofu_wrapper: false
+      - name: tofu init
+        run: tofu -chdir=infra/gcp/services init -backend-config="bucket=$GCP_STATE_BUCKET"
+      - name: tofu plan
+        run: tofu -chdir=infra/gcp/services plan -out=services.tfplan
+      - name: tofu apply
+        run: tofu -chdir=infra/gcp/services apply services.tfplan
+      - name: Read the receiver URL
+        id: url
+        run: |
+          receiver_url="$(tofu -chdir=infra/gcp/services output -raw receiver_url)"
+          if [ -z "$receiver_url" ]; then
+            echo "tofu printed an empty receiver_url; check the services apply above" >&2
+            exit 1
+          fi
+          echo "receiver_url=$receiver_url" >> "$GITHUB_OUTPUT"
+
+  smoke:
+    name: Smoke test, one event to a Postgres row
+    needs: [infra, services]
+    runs-on: ${{ vars.DEPLOY_RUNNER || 'ubuntu-24.04' }}
+    env:
+      PROJECT_ID: ${{ needs.infra.outputs.project_id }}
+      CLOUD_SQL_CONNECTION_NAME: ${{ needs.infra.outputs.cloud_sql_connection_name }}
+      DATABASE_NAME: ${{ needs.infra.outputs.database_name }}
+      MIGRATOR_SERVICE_ACCOUNT: ${{ needs.infra.outputs.migrator_service_account }}
+      SMOKE_TOKEN_SECRET_ID: ${{ needs.infra.outputs.smoke_token_secret_id }}
+      SMOKE_RECEIVER_URL: ${{ needs.services.outputs.receiver_url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093
+        with:
+          workload_identity_provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOY_SERVICE_ACCOUNT }}
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install the test dependencies
+        run: pip install -r tests/requirements.txt
+      - name: Install cloud-sql-proxy
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/cloud-sql-proxy" "https://storage.googleapis.com/cloud-sql-connectors/cloud-sql-proxy/$CLOUD_SQL_PROXY_VERSION/cloud-sql-proxy.linux.amd64"
+          echo "$CLOUD_SQL_PROXY_SHA256  $RUNNER_TEMP/cloud-sql-proxy" | sha256sum --check
+          chmod +x "$RUNNER_TEMP/cloud-sql-proxy"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Send an event and follow it to Postgres
+        run: infra/gcp/deploy/with_migrator_proxy.sh python -m pytest tests/deploy -v

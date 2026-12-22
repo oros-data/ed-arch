@@ -1,0 +1,60 @@
+[
+  {
+    "event": {
+      "name": "page_view",
+      "event_time": "2026-10-22T22:42:19.148000+00:00",
+      "received_at": "2026-10-22T22:42:20+00:00",
+      "project": "acme",
+      "source": "pixel",
+      "receipt_id": "00000000-0000-0000-0000-000000000000",
+      "dedup_key": "",
+      "position": 0,
+      "event_key": "00000000-0000-0000-0000-000000000000:0"
+    },
+    "event_properties": {
+      "source_event_id": "66666666-6666-4666-8666-666666666666",
+      "page_url": "https://example.com/pricing?utm_source=meta",
+      "page_title": "Pricing",
+      "referrer": "https://example.com/",
+      "width": 1920,
+      "height": 1080,
+      "utm_source": "meta",
+      "utm_medium": "cpc",
+      "utm_campaign": "launch",
+      "utm_content": "ad-1",
+      "utm_term": "data api",
+      "session_id": "33333333-3333-4333-8333-333333333333"
+    },
+    "user_properties": {
+      "user_agent": "Mozilla/5.0 (X11; Linux x86_64; rv:100.0) Gecko/20100101 Firefox/100.0"
+    },
+    "identifiers": [
+      {
+        "type": "anon_id",
+        "value": "22222222-2222-4222-8222-222222222222",
+        "event_time": "2026-10-22T22:42:19.148000+00:00"
+      },
+      {
+        "type": "fbp",
+        "value": "fb.1.1700000000000.1000000001",
+        "event_time": "2026-10-22T22:42:19.148000+00:00"
+      },
+      {
+        "type": "fbc",
+        "value": "fb.1.1700000000000.TESTCLID.MixedCase",
+        "event_time": "2026-10-22T22:42:19.148000+00:00"
+      },
+      {
+        "type": "gclid",
+        "value": "SYNTHETICGCLID0001",
+        "event_time": "2026-10-22T22:42:19.148000+00:00"
+      },
+      {
+        "type": "ip",
+        "value": "2001:db8::7",
+        "event_time": "2026-10-22T22:42:19.148000+00:00"
+      }
+    ],
+    "event_time_issue": ""
+  }
+]

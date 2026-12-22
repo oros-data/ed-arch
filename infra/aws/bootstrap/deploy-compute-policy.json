@@ -1,0 +1,125 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "Cluster",
+      "Effect": "Allow",
+      "Action": [
+        "ecs:CreateCluster",
+        "ecs:DeleteCluster",
+        "ecs:DescribeClusters",
+        "ecs:ListTagsForResource",
+        "ecs:TagResource",
+        "ecs:UntagResource"
+      ],
+      "Resource": "arn:aws:ecs:@REGION@:@ACCOUNT_ID@:cluster/@NAME_PREFIX@"
+    },
+    {
+      "Sid": "TaskDefinitions",
+      "Effect": "Allow",
+      "Action": [
+        "ecs:ListTagsForResource",
+        "ecs:RegisterTaskDefinition",
+        "ecs:TagResource",
+        "ecs:UntagResource"
+      ],
+      "Resource": "arn:aws:ecs:@REGION@:@ACCOUNT_ID@:task-definition/@NAME_PREFIX@-*"
+    },
+    {
+      "Sid": "TaskDefinitionsDeregister",
+      "Effect": "Allow",
+      "Action": "ecs:DeregisterTaskDefinition",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "@REGION@"
+        }
+      }
+    },
+    {
+      "Sid": "ProcessorService",
+      "Effect": "Allow",
+      "Action": [
+        "ecs:CreateService",
+        "ecs:DeleteService",
+        "ecs:DescribeServices",
+        "ecs:ListTagsForResource",
+        "ecs:TagResource",
+        "ecs:UntagResource",
+        "ecs:UpdateService"
+      ],
+      "Resource": "arn:aws:ecs:@REGION@:@ACCOUNT_ID@:service/@NAME_PREFIX@/@NAME_PREFIX@-processor"
+    },
+    {
+      "Sid": "RunTheMigrationTask",
+      "Effect": "Allow",
+      "Action": "ecs:RunTask",
+      "Resource": "arn:aws:ecs:@REGION@:@ACCOUNT_ID@:task-definition/@NAME_PREFIX@-migrator:*",
+      "Condition": {
+        "ArnEquals": {
+          "ecs:cluster": "arn:aws:ecs:@REGION@:@ACCOUNT_ID@:cluster/@NAME_PREFIX@"
+        }
+      }
+    },
+    {
+      "Sid": "WatchTheTasksItRuns",
+      "Effect": "Allow",
+      "Action": "ecs:DescribeTasks",
+      "Resource": "arn:aws:ecs:@REGION@:@ACCOUNT_ID@:task/@NAME_PREFIX@/*",
+      "Condition": {
+        "ArnEquals": {
+          "ecs:cluster": "arn:aws:ecs:@REGION@:@ACCOUNT_ID@:cluster/@NAME_PREFIX@"
+        }
+      }
+    },
+    {
+      "Sid": "ReceiverFunction",
+      "Effect": "Allow",
+      "Action": [
+        "lambda:AddPermission",
+        "lambda:CreateFunction",
+        "lambda:CreateFunctionUrlConfig",
+        "lambda:DeleteFunction",
+        "lambda:DeleteFunctionConcurrency",
+        "lambda:DeleteFunctionUrlConfig",
+        "lambda:Get*",
+        "lambda:List*",
+        "lambda:PutFunctionConcurrency",
+        "lambda:RemovePermission",
+        "lambda:TagResource",
+        "lambda:UntagResource",
+        "lambda:UpdateFunctionCode",
+        "lambda:UpdateFunctionConfiguration",
+        "lambda:UpdateFunctionUrlConfig"
+      ],
+      "Resource": [
+        "arn:aws:lambda:@REGION@:@ACCOUNT_ID@:function:@NAME_PREFIX@-receiver",
+        "arn:aws:lambda:@REGION@:@ACCOUNT_ID@:function:@NAME_PREFIX@-receiver:*"
+      ]
+    },
+    {
+      "Sid": "ScheduleGroup",
+      "Effect": "Allow",
+      "Action": [
+        "scheduler:CreateScheduleGroup",
+        "scheduler:DeleteScheduleGroup",
+        "scheduler:GetScheduleGroup",
+        "scheduler:ListTagsForResource",
+        "scheduler:TagResource",
+        "scheduler:UntagResource"
+      ],
+      "Resource": "arn:aws:scheduler:@REGION@:@ACCOUNT_ID@:schedule-group/@NAME_PREFIX@"
+    },
+    {
+      "Sid": "Schedules",
+      "Effect": "Allow",
+      "Action": [
+        "scheduler:CreateSchedule",
+        "scheduler:DeleteSchedule",
+        "scheduler:GetSchedule",
+        "scheduler:UpdateSchedule"
+      ],
+      "Resource": "arn:aws:scheduler:@REGION@:@ACCOUNT_ID@:schedule/@NAME_PREFIX@/@NAME_PREFIX@-*"
+    }
+  ]
+}

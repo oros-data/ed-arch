@@ -1,0 +1,41 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "GitHubRunOnTheDeployBranch",
+      "Effect": "Allow",
+      "Principal": {
+        "Federated": "arn:aws:iam::@ACCOUNT_ID@:oidc-provider/token.actions.githubusercontent.com"
+      },
+      "Action": "sts:AssumeRoleWithWebIdentity",
+      "Condition": {
+        "StringEquals": {
+          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+          "token.actions.githubusercontent.com:sub": [
+            "repo:@GITHUB_REPOSITORY@:ref:refs/heads/@DEPLOY_BRANCH@",
+            "repo:@GITHUB_REPOSITORY_IMMUTABLE@:ref:refs/heads/@DEPLOY_BRANCH@"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "GitHubRunOnAVersionTag",
+      "Effect": "Allow",
+      "Principal": {
+        "Federated": "arn:aws:iam::@ACCOUNT_ID@:oidc-provider/token.actions.githubusercontent.com"
+      },
+      "Action": "sts:AssumeRoleWithWebIdentity",
+      "Condition": {
+        "StringEquals": {
+          "token.actions.githubusercontent.com:aud": "sts.amazonaws.com"
+        },
+        "StringLike": {
+          "token.actions.githubusercontent.com:sub": [
+            "repo:@GITHUB_REPOSITORY@:ref:refs/tags/v*",
+            "repo:@GITHUB_REPOSITORY_IMMUTABLE@:ref:refs/tags/v*"
+          ]
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "changes": [
+    {
+      "type": "deal_updated",
+      "at": "2026-10-01T10:00:00Z",
+      "deal": {"stage": "won"},
+      "contact": {"email": " Ana@Example.COM ", "phone": "+55 (11) 98765-4321"}
+    },
+    {
+      "type": "deal_deleted",
+      "deal": {"stage": "lost"},
+      "contact": {"email": "not-an-email"}
+    }
+  ]
+}
