@@ -250,13 +250,15 @@ with the commands the bootstrap prints:
 | `CHECK_RUNNER` | optional, a runner label such as `self-hosted` | the runner of the pull request plans (`plan-gcp`, `plan-aws`); unset, they run on GitHub's `ubuntu-24.04` |
 | `DEPLOY_RUNNER` | optional, a runner label | the runner of every deploy job (`deploy-gcp`, `deploy-aws`); unset, they run on GitHub's `ubuntu-24.04` |
 
-`CHECK_RUNNER` and `DEPLOY_RUNNER` are shared by both clouds' workflows and are
-the only place a runner is chosen; the repository names no self-hosted runner.
-On a public repository, leave both unset and make no self-hosted runner
-available to it: anyone can open a pull request there, and a pull request from
-a fork runs its own copy of the workflows, so it can point `runs-on` at any
-runner the repository can use. Also require approval for workflow runs from
-outside contributors (Settings > Actions > General). A self-hosted runner must be a Linux x86_64 host with `bash`, `curl`, `unzip`,
+`CHECK_RUNNER` and `DEPLOY_RUNNER` are shared by both clouds' workflows and,
+with `TEST_RUNNER` for the test suites (see
+[docs/development.md](development.md#tests)), are the only place a runner is
+chosen; the repository names no self-hosted runner. On a public repository,
+leave all three unset and make no self-hosted runner available to it: anyone
+can open a pull request there, and a pull request from a fork runs its own copy
+of the workflows, so it can point `runs-on` at any runner the repository can
+use. Also choose "Require approval for all external contributors" under
+Settings > Actions > General. A self-hosted runner must be a Linux x86_64 host with `bash`, `curl`, `unzip`,
 `sha256sum` and a running Docker engine (the `images` job builds and pushes
 with `docker`); OpenTofu, the gcloud CLI, the AWS CLI, Python and
 cloud-sql-proxy are installed by the jobs at pinned versions.
