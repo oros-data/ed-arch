@@ -243,7 +243,7 @@ with the commands the bootstrap prints:
 | `GCP_PROJECT_ID` | your project id | the project id given to the bootstrap |
 | `GCP_REGION` | your region | the region given to the bootstrap; both workflows read it as `TF_VAR_region` and have no fallback, so an unset variable fails the run |
 | `GCP_WORKLOAD_IDENTITY_PROVIDER` | `projects/<project number>/locations/global/workloadIdentityPools/github/providers/ed-arch` | printed by the bootstrap; `gcloud iam workload-identity-pools providers describe ed-arch --location=global --workload-identity-pool=github --format='value(name)'` |
-| `GCP_DEPLOY_SERVICE_ACCOUNT` | `ed-arch-deploy@<project-id>.iam.gserviceaccount.com` | printed by the bootstrap |
+| `GCP_DEPLOY_SERVICE_ACCOUNT` | `ed-arch-deploy@<project-id>.iam.gserviceaccount.com` | printed by the bootstrap; while it is unset `deploy-gcp` does nothing |
 | `GCP_PLAN_SERVICE_ACCOUNT` | `ed-arch-plan@<project-id>.iam.gserviceaccount.com` | printed by the bootstrap; while it is unset the pull request plan is skipped |
 | `GCP_STATE_BUCKET` | `ed-arch-tfstate-<project number>` | printed by the bootstrap; `gcloud projects describe <project-id> --format='value(projectNumber)'` gives the number |
 | `GCP_MIGRATION_OPERATORS` | optional, a JSON list such as `["user:you@example.com"]` | the people who may run migrations by hand; every apply sets `migration_operators` from it, so a member missing here loses the grant |
@@ -285,7 +285,8 @@ exists, without any apply.
 
 `.github/workflows/deploy-gcp.yml` runs on a manual dispatch from `dev`
 (Actions > deploy-gcp > Run workflow) and on every pushed `v*` tag, one run at
-a time. Each job authenticates through Workload Identity Federation as
+a time, once `GCP_DEPLOY_SERVICE_ACCOUNT` is set; while it is unset the run does
+nothing. Each job authenticates through Workload Identity Federation as
 `ed-arch-deploy`, with a token valid for that run only:
 
 1. `infra`: `tofu init` with the state bucket, `plan` and `apply` of

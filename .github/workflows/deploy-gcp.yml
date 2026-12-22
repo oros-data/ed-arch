@@ -31,6 +31,7 @@ env:
 jobs:
   infra:
     name: Apply infra/gcp and check the secrets
+    if: vars.GCP_DEPLOY_SERVICE_ACCOUNT != ''
     runs-on: ${{ vars.DEPLOY_RUNNER || 'ubuntu-24.04' }}
     outputs:
       project_id: ${{ steps.base.outputs.PROJECT_ID }}
