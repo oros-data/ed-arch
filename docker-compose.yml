@@ -1,0 +1,378 @@
+x-aws-local: &aws-local
+  AWS_REGION: ${AWS_REGION:-us-east-1}
+  AWS_ACCESS_KEY_ID: localonly
+  AWS_SECRET_ACCESS_KEY: localonly
+  AWS_ENDPOINT_URL: http://moto:5000
+  AWS_ENDPOINT_URL_DYNAMODB: http://dynamodb-local:8000
+
+services:
+  receiver:
+    container_name: ${RECEIVER_CONTAINER_NAME:-receiver}
+    build:
+      context: .
+      dockerfile: receiver/Dockerfile
+    image: ed-arch-receiver
+    restart: unless-stopped
+    ports:
+      - "${RECEIVER_PORT:-8000}:8000"
+    environment:
+      RECEIPT_STORE: ${RECEIPT_STORE:-firestore}
+      MESSAGING: ${MESSAGING:-pubsub}
+      FIRESTORE_EMULATOR_HOST: ${RECEIVER_FIRESTORE_EMULATOR_HOST:-firestore:8080}
+      FIRESTORE_PROJECT_ID: ${FIRESTORE_PROJECT_ID:-demo-edarch}
+      FIRESTORE_COLLECTION: ${FIRESTORE_COLLECTION:-receipts}
+      PUBSUB_EMULATOR_HOST: ${RECEIVER_PUBSUB_EMULATOR_HOST:-pubsub:8085}
+      PUBSUB_PROJECT_ID: ${PUBSUB_PROJECT_ID:-local-project}
+      PUBSUB_TOPIC: ${PUBSUB_TOPIC:-events}
+      PUBSUB_PUBLISH_TIMEOUT_SECONDS: ${PUBSUB_PUBLISH_TIMEOUT_SECONDS:-5}
+      SECRET_STORE: file
+      SECRETS_DIR: /run/secrets/edarch
+      SECRET_CACHE_SECONDS: ${SECRET_CACHE_SECONDS:-60}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      - ${RECEIVER_SECRETS_DIR:-./secrets/local}:/run/secrets/edarch:ro
+    depends_on:
+      firestore:
+        condition: service_healthy
+      pubsub:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  processor:
+    container_name: ${PROCESSOR_CONTAINER_NAME:-processor}
+    build:
+      context: .
+      dockerfile: processor/Dockerfile
+    image: ed-arch-processor
+    restart: unless-stopped
+    environment:
+      RECEIPT_STORE: ${RECEIPT_STORE:-firestore}
+      MESSAGING: ${MESSAGING:-pubsub}
+      PUBSUB_EMULATOR_HOST: ${PROCESSOR_PUBSUB_EMULATOR_HOST:-pubsub:8085}
+      PUBSUB_PROJECT_ID: ${PUBSUB_PROJECT_ID:-local-project}
+      PUBSUB_SUBSCRIPTION: ${PUBSUB_SUBSCRIPTION:-processer}
+      FIRESTORE_EMULATOR_HOST: ${PROCESSOR_FIRESTORE_EMULATOR_HOST:-firestore:8080}
+      FIRESTORE_PROJECT_ID: ${FIRESTORE_PROJECT_ID:-demo-edarch}
+      FIRESTORE_COLLECTION: ${FIRESTORE_COLLECTION:-receipts}
+      PROCESSOR_CONCURRENCY: ${PROCESSOR_CONCURRENCY:-4}
+      PROCESSOR_MAX_OUTSTANDING: ${PROCESSOR_MAX_OUTSTANDING:-16}
+      PROCESSOR_MAX_PER_SECOND: ${PROCESSOR_MAX_PER_SECOND:-10}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: ${POSTGRES_USER:-edarch}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-edarch}
+      POSTGRES_DB: ${POSTGRES_DB:-edarch}
+      IDENTIFIER_KEYS_SOURCE: file
+      IDENTIFIER_KEYS_DIR: /run/secrets
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    secrets:
+      - identifier_encryption_keyring
+      - identifier_blind_index_keyring
+    depends_on:
+      firestore:
+        condition: service_healthy
+      pubsub:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      setup:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  setup:
+    container_name: ${SETUP_CONTAINER_NAME:-setup}
+    build:
+      context: .
+      dockerfile: ops/Dockerfile
+    image: ed-arch-ops
+    restart: "no"
+    command:
+      - sh
+      - -c
+      - >-
+        alembic upgrade head &&
+        python -m ops.create_client --project demo --source pixel
+        --secret-store file --secrets-dir /run/secrets/edarch --no-print-token
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: ${POSTGRES_USER:-edarch}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-edarch}
+      POSTGRES_DB: ${POSTGRES_DB:-edarch}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      - ${RECEIVER_SECRETS_DIR:-./secrets/local}:/run/secrets/edarch:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  reprocessor:
+    container_name: ${REPROCESSOR_CONTAINER_NAME:-reprocessor}
+    build:
+      context: .
+      dockerfile: reprocessor/Dockerfile
+    image: ed-arch-reprocessor
+    profiles: ["reprocessor"]
+    restart: "no"
+    environment:
+      RECEIPT_STORE: ${RECEIPT_STORE:-firestore}
+      MESSAGING: ${MESSAGING:-pubsub}
+      FIRESTORE_EMULATOR_HOST: ${REPROCESSOR_FIRESTORE_EMULATOR_HOST:-firestore:8080}
+      FIRESTORE_PROJECT_ID: ${FIRESTORE_PROJECT_ID:-demo-edarch}
+      FIRESTORE_COLLECTION: ${FIRESTORE_COLLECTION:-receipts}
+      PUBSUB_EMULATOR_HOST: ${REPROCESSOR_PUBSUB_EMULATOR_HOST:-pubsub:8085}
+      PUBSUB_PROJECT_ID: ${PUBSUB_PROJECT_ID:-local-project}
+      PUBSUB_TOPIC: ${PUBSUB_TOPIC:-events}
+      PUBSUB_PUBLISH_TIMEOUT_SECONDS: ${PUBSUB_PUBLISH_TIMEOUT_SECONDS:-5}
+      REPROCESSOR_STATUSES: ${REPROCESSOR_STATUSES:-received,failed}
+      REPROCESSOR_MIN_AGE_SECONDS: ${REPROCESSOR_MIN_AGE_SECONDS:-900}
+      REPROCESSOR_FAILED_ERROR_TYPES: ${REPROCESSOR_FAILED_ERROR_TYPES:-}
+      REPROCESSOR_PROJECT: ${REPROCESSOR_PROJECT:-}
+      REPROCESSOR_SOURCE: ${REPROCESSOR_SOURCE:-}
+      REPROCESSOR_RECEIVED_FROM: ${REPROCESSOR_RECEIVED_FROM:-}
+      REPROCESSOR_RECEIVED_TO: ${REPROCESSOR_RECEIVED_TO:-}
+      REPROCESSOR_DRY_RUN: ${REPROCESSOR_DRY_RUN:-false}
+      REPROCESSOR_RESUME: ${REPROCESSOR_RESUME:-true}
+      REPROCESSOR_MAX_COUNT: ${REPROCESSOR_MAX_COUNT:-5000}
+      REPROCESSOR_MAX_SECONDS: ${REPROCESSOR_MAX_SECONDS:-600}
+      REPROCESSOR_MAX_PER_SECOND: ${REPROCESSOR_MAX_PER_SECOND:-10}
+      REPROCESSOR_MAX_REPUBLISHES: ${REPROCESSOR_MAX_REPUBLISHES:-5}
+      REPROCESSOR_PAGE_SIZE: ${REPROCESSOR_PAGE_SIZE:-100}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    depends_on:
+      firestore:
+        condition: service_healthy
+      pubsub:
+        condition: service_healthy
+
+  reprocessor-aws:
+    container_name: ${REPROCESSOR_AWS_CONTAINER_NAME:-reprocessor-aws}
+    build:
+      context: .
+      dockerfile: reprocessor/Dockerfile
+    image: ed-arch-reprocessor
+    profiles: ["reprocessor"]
+    restart: "no"
+    environment:
+      <<: *aws-local
+      RECEIPT_STORE: dynamodb
+      MESSAGING: aws
+      DYNAMODB_TABLE: ${DYNAMODB_TABLE:-receipts}
+      SNS_TOPIC_ARN: arn:aws:sns:${AWS_REGION:-us-east-1}:123456789012:${SNS_TOPIC:-events}
+      SNS_PUBLISH_TIMEOUT_SECONDS: ${SNS_PUBLISH_TIMEOUT_SECONDS:-5}
+      REPROCESSOR_STATUSES: ${REPROCESSOR_STATUSES:-received,failed}
+      REPROCESSOR_MIN_AGE_SECONDS: ${REPROCESSOR_MIN_AGE_SECONDS:-900}
+      REPROCESSOR_FAILED_ERROR_TYPES: ${REPROCESSOR_FAILED_ERROR_TYPES:-}
+      REPROCESSOR_PROJECT: ${REPROCESSOR_PROJECT:-}
+      REPROCESSOR_SOURCE: ${REPROCESSOR_SOURCE:-}
+      REPROCESSOR_RECEIVED_FROM: ${REPROCESSOR_RECEIVED_FROM:-}
+      REPROCESSOR_RECEIVED_TO: ${REPROCESSOR_RECEIVED_TO:-}
+      REPROCESSOR_DRY_RUN: ${REPROCESSOR_DRY_RUN:-false}
+      REPROCESSOR_RESUME: ${REPROCESSOR_RESUME:-true}
+      REPROCESSOR_MAX_COUNT: ${REPROCESSOR_MAX_COUNT:-5000}
+      REPROCESSOR_MAX_SECONDS: ${REPROCESSOR_MAX_SECONDS:-600}
+      REPROCESSOR_MAX_PER_SECOND: ${REPROCESSOR_MAX_PER_SECOND:-10}
+      REPROCESSOR_MAX_REPUBLISHES: ${REPROCESSOR_MAX_REPUBLISHES:-5}
+      REPROCESSOR_PAGE_SIZE: ${REPROCESSOR_PAGE_SIZE:-100}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    depends_on:
+      moto:
+        condition: service_healthy
+
+  firestore:
+    container_name: ${FIRESTORE_CONTAINER_NAME:-firestore}
+    build: ./firestore
+    image: ed-arch-firestore
+    restart: unless-stopped
+    stop_grace_period: 30s
+    environment:
+      FIRESTORE_PROJECT_ID: ${FIRESTORE_PROJECT_ID:-demo-edarch}
+    ports:
+      - "${FIRESTORE_BIND:-127.0.0.1}:${FIRESTORE_PORT:-8080}:8080"
+      - "${FIRESTORE_BIND:-127.0.0.1}:${FIRESTORE_UI_PORT:-4000}:4000"
+    volumes:
+      - firestore-data:/data
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+
+  pubsub:
+    container_name: ${PUBSUB_CONTAINER_NAME:-pubsub}
+    image: google/cloud-sdk:590.0.0-emulators
+    entrypoint: ["/pubsub/entrypoint.sh"]
+    environment:
+      PUBSUB_PROJECT_ID: ${PUBSUB_PROJECT_ID:-local-project}
+      PUBSUB_TOPIC: ${PUBSUB_TOPIC:-events}
+      PUBSUB_SUBSCRIPTION: ${PUBSUB_SUBSCRIPTION:-processer}
+      PUBSUB_RETRY_MIN_BACKOFF_SECONDS: ${PUBSUB_RETRY_MIN_BACKOFF_SECONDS:-10}
+      PUBSUB_RETRY_MAX_BACKOFF_SECONDS: ${PUBSUB_RETRY_MAX_BACKOFF_SECONDS:-600}
+    ports:
+      - "${PUBSUB_BIND:-127.0.0.1}:${PUBSUB_PORT:-8085}:8085"
+    volumes:
+      - ./pubsub/entrypoint.sh:/pubsub/entrypoint.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8085/v1/projects/$$PUBSUB_PROJECT_ID/topics/$$PUBSUB_TOPIC >/dev/null && curl -sf http://localhost:8085/v1/projects/$$PUBSUB_PROJECT_ID/subscriptions/$$PUBSUB_SUBSCRIPTION >/dev/null"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+
+  dynamodb-local:
+    container_name: ${DYNAMODB_LOCAL_CONTAINER_NAME:-dynamodb-local}
+    profiles: [aws]
+    image: amazon/dynamodb-local:3.3.2
+    restart: unless-stopped
+    ports:
+      - "${DYNAMODB_LOCAL_BIND:-127.0.0.1}:${DYNAMODB_LOCAL_PORT:-8001}:8000"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -s -o /dev/null http://localhost:8000/"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+      start_period: 10s
+
+  moto:
+    container_name: ${MOTO_CONTAINER_NAME:-moto}
+    profiles: [aws]
+    image: motoserver/moto:5.2.5
+    restart: unless-stopped
+    entrypoint: ["/setup/entrypoint.sh"]
+    environment:
+      <<: *aws-local
+      AWS_ENDPOINT_URL: http://localhost:5000
+      DYNAMODB_TABLE: ${DYNAMODB_TABLE:-receipts}
+      SNS_TOPIC: ${SNS_TOPIC:-events}
+      SQS_QUEUE: ${SQS_QUEUE:-processer}
+      SQS_VISIBILITY_TIMEOUT_SECONDS: ${SQS_VISIBILITY_TIMEOUT_SECONDS:-30}
+      SQS_DEAD_LETTER_QUEUE: ${SQS_DEAD_LETTER_QUEUE:-processer-dead-letter}
+      SQS_MAX_RECEIVE_COUNT: ${SQS_MAX_RECEIVE_COUNT:-100}
+      SECRET_DIRS: /run/secrets/edarch:/run/secrets
+    ports:
+      - "${MOTO_BIND:-127.0.0.1}:${MOTO_PORT:-5050}:5000"
+    volumes:
+      - ./moto:/setup:ro
+      - ${RECEIVER_SECRETS_DIR:-./secrets/local}:/run/secrets/edarch:ro
+    secrets:
+      - identifier_encryption_keyring
+      - identifier_blind_index_keyring
+    depends_on:
+      dynamodb-local:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "/setup/bootstrap.py", "--check"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+      start_period: 15s
+
+  receiver-aws:
+    container_name: ${RECEIVER_AWS_CONTAINER_NAME:-receiver-aws}
+    profiles: [aws]
+    build:
+      context: .
+      dockerfile: receiver/Dockerfile
+    image: ed-arch-receiver
+    restart: unless-stopped
+    ports:
+      - "${RECEIVER_AWS_PORT:-8002}:8000"
+    environment:
+      <<: *aws-local
+      RECEIPT_STORE: dynamodb
+      MESSAGING: aws
+      DYNAMODB_TABLE: ${DYNAMODB_TABLE:-receipts}
+      SNS_TOPIC_ARN: arn:aws:sns:${AWS_REGION:-us-east-1}:123456789012:${SNS_TOPIC:-events}
+      SNS_PUBLISH_TIMEOUT_SECONDS: ${SNS_PUBLISH_TIMEOUT_SECONDS:-5}
+      SECRET_STORE: aws-secrets-manager
+      SECRET_CACHE_SECONDS: ${SECRET_CACHE_SECONDS:-60}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    depends_on:
+      moto:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  processor-aws:
+    container_name: ${PROCESSOR_AWS_CONTAINER_NAME:-processor-aws}
+    profiles: [aws]
+    build:
+      context: .
+      dockerfile: processor/Dockerfile
+    image: ed-arch-processor
+    restart: unless-stopped
+    environment:
+      <<: *aws-local
+      RECEIPT_STORE: dynamodb
+      MESSAGING: aws
+      DYNAMODB_TABLE: ${DYNAMODB_TABLE:-receipts}
+      SQS_QUEUE_URL: http://moto:5000/123456789012/${SQS_QUEUE:-processer}
+      SQS_WAIT_TIME_SECONDS: ${SQS_WAIT_TIME_SECONDS:-10}
+      SQS_LEASE_SECONDS: ${SQS_LEASE_SECONDS:-60}
+      SQS_RETRY_MIN_BACKOFF_SECONDS: ${SQS_RETRY_MIN_BACKOFF_SECONDS:-10}
+      SQS_RETRY_MAX_BACKOFF_SECONDS: ${SQS_RETRY_MAX_BACKOFF_SECONDS:-600}
+      PROCESSOR_CONCURRENCY: ${PROCESSOR_CONCURRENCY:-4}
+      PROCESSOR_MAX_OUTSTANDING: ${PROCESSOR_MAX_OUTSTANDING:-16}
+      PROCESSOR_MAX_PER_SECOND: ${PROCESSOR_MAX_PER_SECOND:-10}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_USER: ${POSTGRES_USER:-edarch}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-edarch}
+      POSTGRES_DB: ${POSTGRES_DB:-edarch}
+      IDENTIFIER_KEYS_SOURCE: aws
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    depends_on:
+      moto:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      setup:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8000/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  postgres:
+    container_name: ${POSTGRES_CONTAINER_NAME:-postgres}
+    image: postgres:18.6-alpine3.24
+    restart: unless-stopped
+    command: ["postgres", "-c", "timezone=UTC", "-c", "log_timezone=UTC"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-edarch}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-edarch}
+      POSTGRES_DB: ${POSTGRES_DB:-edarch}
+      TZ: UTC
+      PGTZ: UTC
+    ports:
+      - "${POSTGRES_BIND:-127.0.0.1}:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+secrets:
+  identifier_encryption_keyring:
+    file: ${IDENTIFIER_ENCRYPTION_KEYRING_FILE:-./secrets/local/identifier_encryption_keyring.json}
+  identifier_blind_index_keyring:
+    file: ${IDENTIFIER_BLIND_INDEX_KEYRING_FILE:-./secrets/local/identifier_blind_index_keyring.json}
+
+volumes:
+  firestore-data:
+  postgres-data:

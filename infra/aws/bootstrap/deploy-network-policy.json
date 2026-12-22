@@ -1,0 +1,157 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "NetworkCreateVpcTagged",
+      "Effect": "Allow",
+      "Action": "ec2:CreateVpc",
+      "Resource": "arn:aws:ec2:@REGION@:@ACCOUNT_ID@:vpc/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/application": "@NAME_PREFIX@"
+        }
+      }
+    },
+    {
+      "Sid": "NetworkCreateTagged",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:CreateInternetGateway",
+        "ec2:CreateRouteTable",
+        "ec2:CreateSecurityGroup",
+        "ec2:CreateSubnet"
+      ],
+      "Resource": [
+        "arn:aws:ec2:@REGION@:@ACCOUNT_ID@:internet-gateway/*",
+        "arn:aws:ec2:@REGION@:@ACCOUNT_ID@:route-table/*",
+        "arn:aws:ec2:@REGION@:@ACCOUNT_ID@:security-group/*",
+        "arn:aws:ec2:@REGION@:@ACCOUNT_ID@:subnet/*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/application": "@NAME_PREFIX@"
+        }
+      }
+    },
+    {
+      "Sid": "NetworkCreateRulesTagged",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:AuthorizeSecurityGroupEgress",
+        "ec2:AuthorizeSecurityGroupIngress"
+      ],
+      "Resource": "arn:aws:ec2:@REGION@:@ACCOUNT_ID@:security-group-rule/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/application": "@NAME_PREFIX@"
+        }
+      }
+    },
+    {
+      "Sid": "NetworkTagOnCreate",
+      "Effect": "Allow",
+      "Action": "ec2:CreateTags",
+      "Resource": [
+        "arn:aws:ec2:@REGION@:@ACCOUNT_ID@:internet-gateway/*",
+        "arn:aws:ec2:@REGION@:@ACCOUNT_ID@:route-table/*",
+        "arn:aws:ec2:@REGION@:@ACCOUNT_ID@:security-group/*",
+        "arn:aws:ec2:@REGION@:@ACCOUNT_ID@:security-group-rule/*",
+        "arn:aws:ec2:@REGION@:@ACCOUNT_ID@:subnet/*",
+        "arn:aws:ec2:@REGION@:@ACCOUNT_ID@:vpc/*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "ec2:CreateAction": [
+            "AuthorizeSecurityGroupEgress",
+            "AuthorizeSecurityGroupIngress",
+            "CreateInternetGateway",
+            "CreateRouteTable",
+            "CreateSecurityGroup",
+            "CreateSubnet",
+            "CreateVpc"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "NetworkSecurityGroupsInAnyVpc",
+      "Effect": "Allow",
+      "Action": "ec2:CreateSecurityGroup",
+      "Resource": "arn:aws:ec2:@REGION@:@ACCOUNT_ID@:vpc/*"
+    },
+    {
+      "Sid": "NetworkChangeTagged",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:AssociateRouteTable",
+        "ec2:AttachInternetGateway",
+        "ec2:AuthorizeSecurityGroupEgress",
+        "ec2:AuthorizeSecurityGroupIngress",
+        "ec2:CreateRoute",
+        "ec2:CreateRouteTable",
+        "ec2:CreateSubnet",
+        "ec2:CreateTags",
+        "ec2:DeleteInternetGateway",
+        "ec2:DeleteRoute",
+        "ec2:DeleteRouteTable",
+        "ec2:DeleteSecurityGroup",
+        "ec2:DeleteSubnet",
+        "ec2:DeleteTags",
+        "ec2:DeleteVpc",
+        "ec2:DetachInternetGateway",
+        "ec2:DisassociateRouteTable",
+        "ec2:ModifySecurityGroupRules",
+        "ec2:ModifySubnetAttribute",
+        "ec2:ModifyVpcAttribute",
+        "ec2:ReplaceRoute",
+        "ec2:RevokeSecurityGroupEgress",
+        "ec2:RevokeSecurityGroupIngress",
+        "ec2:UpdateSecurityGroupRuleDescriptionsEgress",
+        "ec2:UpdateSecurityGroupRuleDescriptionsIngress"
+      ],
+      "Resource": [
+        "arn:aws:ec2:@REGION@:@ACCOUNT_ID@:internet-gateway/*",
+        "arn:aws:ec2:@REGION@:@ACCOUNT_ID@:route-table/*",
+        "arn:aws:ec2:@REGION@:@ACCOUNT_ID@:security-group/*",
+        "arn:aws:ec2:@REGION@:@ACCOUNT_ID@:security-group-rule/*",
+        "arn:aws:ec2:@REGION@:@ACCOUNT_ID@:subnet/*",
+        "arn:aws:ec2:@REGION@:@ACCOUNT_ID@:vpc/*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/application": "@NAME_PREFIX@"
+        }
+      }
+    },
+    {
+      "Sid": "NetworkAdoptTheDefaultSecurityGroup",
+      "Effect": "Allow",
+      "Action": "ec2:CreateTags",
+      "Resource": "arn:aws:ec2:@REGION@:@ACCOUNT_ID@:security-group/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestTag/application": "@NAME_PREFIX@",
+          "aws:RequestTag/Name": "@NAME_PREFIX@-default-unused"
+        },
+        "Null": {
+          "aws:ResourceTag/application": "true"
+        }
+      }
+    },
+    {
+      "Sid": "NeverOpenTheDefaultSecurityGroup",
+      "Effect": "Deny",
+      "Action": [
+        "ec2:AuthorizeSecurityGroupEgress",
+        "ec2:AuthorizeSecurityGroupIngress",
+        "ec2:ModifySecurityGroupRules"
+      ],
+      "Resource": "arn:aws:ec2:@REGION@:@ACCOUNT_ID@:security-group/*",
+      "Condition": {
+        "StringEquals": {
+          "aws:ResourceTag/Name": "@NAME_PREFIX@-default-unused"
+        }
+      }
+    }
+  ]
+}

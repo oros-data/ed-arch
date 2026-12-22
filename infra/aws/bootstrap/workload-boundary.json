@@ -1,0 +1,241 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "WorkloadsPublishReceipts",
+      "Effect": "Allow",
+      "Action": "sns:Publish",
+      "Resource": "arn:aws:sns:@REGION@:@ACCOUNT_ID@:@SNS_TOPIC@",
+      "Condition": {
+        "ArnEquals": {
+          "aws:PrincipalArn": [
+            "arn:aws:iam::@ACCOUNT_ID@:role/@NAME_PREFIX@-receiver",
+            "arn:aws:iam::@ACCOUNT_ID@:role/@NAME_PREFIX@-scheduled",
+            "arn:aws:iam::@ACCOUNT_ID@:role/@NAME_PREFIX@-reprocessor"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "ReceiverStoresReceiptsReadsTokensAndWritesItsLogs",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:PutItem",
+        "secretsmanager:GetSecretValue",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": [
+        "arn:aws:dynamodb:@REGION@:@ACCOUNT_ID@:table/@DYNAMODB_TABLE@",
+        "arn:aws:secretsmanager:@REGION@:@ACCOUNT_ID@:secret:@SENDER_TOKEN_SECRET_PREFIX@*",
+        "arn:aws:logs:@REGION@:@ACCOUNT_ID@:log-group:/aws/lambda/@NAME_PREFIX@-receiver:*"
+      ],
+      "Condition": {
+        "ArnEquals": {
+          "aws:PrincipalArn": "arn:aws:iam::@ACCOUNT_ID@:role/@NAME_PREFIX@-receiver"
+        }
+      }
+    },
+    {
+      "Sid": "ProcessorConsumesUpdatesReceiptsAndConnectsAsItsUser",
+      "Effect": "Allow",
+      "Action": [
+        "sqs:ChangeMessageVisibility",
+        "sqs:DeleteMessage",
+        "sqs:GetQueueAttributes",
+        "sqs:GetQueueUrl",
+        "sqs:ReceiveMessage",
+        "dynamodb:GetItem",
+        "dynamodb:UpdateItem",
+        "rds-db:connect"
+      ],
+      "Resource": [
+        "arn:aws:sqs:@REGION@:@ACCOUNT_ID@:@SQS_QUEUE@",
+        "arn:aws:dynamodb:@REGION@:@ACCOUNT_ID@:table/@DYNAMODB_TABLE@",
+        "arn:aws:rds-db:@REGION@:@ACCOUNT_ID@:dbuser:*/@PROCESSOR_DATABASE_USER@"
+      ],
+      "Condition": {
+        "ArnEquals": {
+          "aws:PrincipalArn": "arn:aws:iam::@ACCOUNT_ID@:role/@NAME_PREFIX@-processor"
+        }
+      }
+    },
+    {
+      "Sid": "ProcessorAndTaskExecutionReadIdentifierKeys",
+      "Effect": "Allow",
+      "Action": "secretsmanager:GetSecretValue",
+      "Resource": [
+        "arn:aws:secretsmanager:@REGION@:@ACCOUNT_ID@:secret:@ENCRYPTION_KEYRING_SECRET@-??????",
+        "arn:aws:secretsmanager:@REGION@:@ACCOUNT_ID@:secret:@BLIND_INDEX_KEYRING_SECRET@-??????"
+      ],
+      "Condition": {
+        "ArnEquals": {
+          "aws:PrincipalArn": [
+            "arn:aws:iam::@ACCOUNT_ID@:role/@NAME_PREFIX@-ecs-execution",
+            "arn:aws:iam::@ACCOUNT_ID@:role/@NAME_PREFIX@-processor"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "ScheduledReadsReceipts",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:GetItem",
+        "dynamodb:Query",
+        "dynamodb:Scan"
+      ],
+      "Resource": "arn:aws:dynamodb:@REGION@:@ACCOUNT_ID@:table/@DYNAMODB_TABLE@",
+      "Condition": {
+        "ArnEquals": {
+          "aws:PrincipalArn": "arn:aws:iam::@ACCOUNT_ID@:role/@NAME_PREFIX@-scheduled"
+        }
+      }
+    },
+    {
+      "Sid": "ReprocessorQueriesReceiptsByStatus",
+      "Effect": "Allow",
+      "Action": "dynamodb:Query",
+      "Resource": "arn:aws:dynamodb:@REGION@:@ACCOUNT_ID@:table/@DYNAMODB_TABLE@/index/status-received_at",
+      "Condition": {
+        "ArnEquals": {
+          "aws:PrincipalArn": "arn:aws:iam::@ACCOUNT_ID@:role/@NAME_PREFIX@-reprocessor"
+        }
+      }
+    },
+    {
+      "Sid": "ReprocessorUpdatesReceipts",
+      "Effect": "Allow",
+      "Action": "dynamodb:UpdateItem",
+      "Resource": "arn:aws:dynamodb:@REGION@:@ACCOUNT_ID@:table/@DYNAMODB_TABLE@",
+      "Condition": {
+        "ArnEquals": {
+          "aws:PrincipalArn": "arn:aws:iam::@ACCOUNT_ID@:role/@NAME_PREFIX@-reprocessor"
+        }
+      }
+    },
+    {
+      "Sid": "ReprocessorKeepsItsCheckpoints",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:DeleteItem",
+        "dynamodb:GetItem",
+        "dynamodb:UpdateItem"
+      ],
+      "Resource": "arn:aws:dynamodb:@REGION@:@ACCOUNT_ID@:table/@DYNAMODB_TABLE@-reprocessor-checkpoints",
+      "Condition": {
+        "ArnEquals": {
+          "aws:PrincipalArn": "arn:aws:iam::@ACCOUNT_ID@:role/@NAME_PREFIX@-reprocessor"
+        }
+      }
+    },
+    {
+      "Sid": "MigratorConnectsAsItsDatabaseUser",
+      "Effect": "Allow",
+      "Action": "rds-db:connect",
+      "Resource": "arn:aws:rds-db:@REGION@:@ACCOUNT_ID@:dbuser:*/@MIGRATOR_DATABASE_USER@",
+      "Condition": {
+        "ArnEquals": {
+          "aws:PrincipalArn": "arn:aws:iam::@ACCOUNT_ID@:role/@NAME_PREFIX@-migrator"
+        }
+      }
+    },
+    {
+      "Sid": "TaskExecutionGetsTheRegistryToken",
+      "Effect": "Allow",
+      "Action": "ecr:GetAuthorizationToken",
+      "Resource": "*",
+      "Condition": {
+        "ArnEquals": {
+          "aws:PrincipalArn": "arn:aws:iam::@ACCOUNT_ID@:role/@NAME_PREFIX@-ecs-execution"
+        }
+      }
+    },
+    {
+      "Sid": "TaskExecutionPullsTaskImagesAndWritesTaskLogs",
+      "Effect": "Allow",
+      "Action": [
+        "ecr:BatchCheckLayerAvailability",
+        "ecr:BatchGetImage",
+        "ecr:GetDownloadUrlForLayer",
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": [
+        "arn:aws:ecr:@REGION@:@ACCOUNT_ID@:repository/@ECR_REPOSITORY_PREFIX@/migrator",
+        "arn:aws:ecr:@REGION@:@ACCOUNT_ID@:repository/@ECR_REPOSITORY_PREFIX@/processor",
+        "arn:aws:ecr:@REGION@:@ACCOUNT_ID@:repository/@ECR_REPOSITORY_PREFIX@/reprocessor",
+        "arn:aws:logs:@REGION@:@ACCOUNT_ID@:log-group:/ecs/@NAME_PREFIX@-migrator:*",
+        "arn:aws:logs:@REGION@:@ACCOUNT_ID@:log-group:/ecs/@NAME_PREFIX@-processor:*",
+        "arn:aws:logs:@REGION@:@ACCOUNT_ID@:log-group:/ecs/@NAME_PREFIX@-reprocessor:*",
+        "arn:aws:logs:@REGION@:@ACCOUNT_ID@:log-group:/ecs/@NAME_PREFIX@-scheduled:*"
+      ],
+      "Condition": {
+        "ArnEquals": {
+          "aws:PrincipalArn": "arn:aws:iam::@ACCOUNT_ID@:role/@NAME_PREFIX@-ecs-execution"
+        }
+      }
+    },
+    {
+      "Sid": "DatabaseUsersExecutionWritesItsLogs",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogStream",
+        "logs:PutLogEvents"
+      ],
+      "Resource": "arn:aws:logs:@REGION@:@ACCOUNT_ID@:log-group:/ecs/@NAME_PREFIX@-db-users:*",
+      "Condition": {
+        "ArnEquals": {
+          "aws:PrincipalArn": "arn:aws:iam::@ACCOUNT_ID@:role/@NAME_PREFIX@-db-users-execution"
+        }
+      }
+    },
+    {
+      "Sid": "DatabaseUsersExecutionInjectsTheMasterPassword",
+      "Effect": "Allow",
+      "Action": "secretsmanager:GetSecretValue",
+      "Resource": "arn:aws:secretsmanager:@REGION@:@ACCOUNT_ID@:secret:rds!db-*",
+      "Condition": {
+        "ArnEquals": {
+          "aws:PrincipalArn": "arn:aws:iam::@ACCOUNT_ID@:role/@NAME_PREFIX@-db-users-execution"
+        },
+        "StringEquals": {
+          "aws:ResourceTag/aws:rds:primaryDBInstanceArn": "arn:aws:rds:@REGION@:@ACCOUNT_ID@:db:@RDS_IDENTIFIER@"
+        }
+      }
+    },
+    {
+      "Sid": "SchedulerRunsTheScheduledTasks",
+      "Effect": "Allow",
+      "Action": "ecs:RunTask",
+      "Resource": [
+        "arn:aws:ecs:@REGION@:@ACCOUNT_ID@:task-definition/@NAME_PREFIX@-reprocessor:*",
+        "arn:aws:ecs:@REGION@:@ACCOUNT_ID@:task-definition/@NAME_PREFIX@-scheduled-*"
+      ],
+      "Condition": {
+        "ArnEquals": {
+          "aws:PrincipalArn": "arn:aws:iam::@ACCOUNT_ID@:role/@NAME_PREFIX@-scheduler",
+          "ecs:cluster": "arn:aws:ecs:@REGION@:@ACCOUNT_ID@:cluster/@NAME_PREFIX@"
+        }
+      }
+    },
+    {
+      "Sid": "SchedulerPassesTheScheduledTaskRoles",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": [
+        "arn:aws:iam::@ACCOUNT_ID@:role/@NAME_PREFIX@-ecs-execution",
+        "arn:aws:iam::@ACCOUNT_ID@:role/@NAME_PREFIX@-reprocessor",
+        "arn:aws:iam::@ACCOUNT_ID@:role/@NAME_PREFIX@-scheduled"
+      ],
+      "Condition": {
+        "ArnEquals": {
+          "aws:PrincipalArn": "arn:aws:iam::@ACCOUNT_ID@:role/@NAME_PREFIX@-scheduler"
+        },
+        "StringEquals": {
+          "iam:PassedToService": "ecs-tasks.amazonaws.com"
+        }
+      }
+    }
+  ]
+}

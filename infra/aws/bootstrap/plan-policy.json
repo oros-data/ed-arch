@@ -1,0 +1,183 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "StateBucket",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::@STATE_BUCKET@"
+    },
+    {
+      "Sid": "StateObjects",
+      "Effect": "Allow",
+      "Action": "s3:GetObject",
+      "Resource": "arn:aws:s3:::@STATE_BUCKET@/ed-arch/*"
+    },
+    {
+      "Sid": "Topic",
+      "Effect": "Allow",
+      "Action": [
+        "sns:GetTopicAttributes",
+        "sns:ListTagsForResource"
+      ],
+      "Resource": "arn:aws:sns:@REGION@:@ACCOUNT_ID@:@SNS_TOPIC@"
+    },
+    {
+      "Sid": "Queues",
+      "Effect": "Allow",
+      "Action": [
+        "sqs:GetQueueAttributes",
+        "sqs:GetQueueUrl",
+        "sqs:ListDeadLetterSourceQueues",
+        "sqs:ListQueueTags"
+      ],
+      "Resource": [
+        "arn:aws:sqs:@REGION@:@ACCOUNT_ID@:@SQS_QUEUE@",
+        "arn:aws:sqs:@REGION@:@ACCOUNT_ID@:@SQS_DEAD_LETTER_QUEUE@"
+      ]
+    },
+    {
+      "Sid": "ReceiptsTable",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:DescribeContinuousBackups",
+        "dynamodb:DescribeTable",
+        "dynamodb:DescribeTimeToLive",
+        "dynamodb:GetResourcePolicy",
+        "dynamodb:ListTagsOfResource"
+      ],
+      "Resource": [
+        "arn:aws:dynamodb:@REGION@:@ACCOUNT_ID@:table/@DYNAMODB_TABLE@",
+        "arn:aws:dynamodb:@REGION@:@ACCOUNT_ID@:table/@DYNAMODB_TABLE@-reprocessor-checkpoints"
+      ]
+    },
+    {
+      "Sid": "SecretsWithoutTheirValues",
+      "Effect": "Allow",
+      "Action": [
+        "secretsmanager:DescribeSecret",
+        "secretsmanager:GetResourcePolicy",
+        "secretsmanager:ListSecretVersionIds"
+      ],
+      "Resource": [
+        "arn:aws:secretsmanager:@REGION@:@ACCOUNT_ID@:secret:@ENCRYPTION_KEYRING_SECRET@-??????",
+        "arn:aws:secretsmanager:@REGION@:@ACCOUNT_ID@:secret:@BLIND_INDEX_KEYRING_SECRET@-??????",
+        "arn:aws:secretsmanager:@REGION@:@ACCOUNT_ID@:secret:@SMOKE_TOKEN_SECRET@-??????"
+      ]
+    },
+    {
+      "Sid": "ImageRepositories",
+      "Effect": "Allow",
+      "Action": [
+        "ecr:Describe*",
+        "ecr:GetLifecyclePolicy",
+        "ecr:GetRepositoryPolicy",
+        "ecr:List*"
+      ],
+      "Resource": "arn:aws:ecr:@REGION@:@ACCOUNT_ID@:repository/@ECR_REPOSITORY_PREFIX@/*"
+    },
+    {
+      "Sid": "LogGroups",
+      "Effect": "Allow",
+      "Action": [
+        "logs:ListTagsForResource",
+        "logs:ListTagsLogGroup"
+      ],
+      "Resource": [
+        "arn:aws:logs:@REGION@:@ACCOUNT_ID@:log-group:/aws/lambda/@NAME_PREFIX@-receiver",
+        "arn:aws:logs:@REGION@:@ACCOUNT_ID@:log-group:/aws/lambda/@NAME_PREFIX@-receiver:*",
+        "arn:aws:logs:@REGION@:@ACCOUNT_ID@:log-group:/ecs/@NAME_PREFIX@-*"
+      ]
+    },
+    {
+      "Sid": "Alarms",
+      "Effect": "Allow",
+      "Action": [
+        "cloudwatch:DescribeAlarms",
+        "cloudwatch:ListTagsForResource"
+      ],
+      "Resource": "arn:aws:cloudwatch:@REGION@:@ACCOUNT_ID@:alarm:@NAME_PREFIX@-*"
+    },
+    {
+      "Sid": "Cluster",
+      "Effect": "Allow",
+      "Action": [
+        "ecs:DescribeClusters",
+        "ecs:ListTagsForResource"
+      ],
+      "Resource": "arn:aws:ecs:@REGION@:@ACCOUNT_ID@:cluster/@NAME_PREFIX@"
+    },
+    {
+      "Sid": "TaskDefinitions",
+      "Effect": "Allow",
+      "Action": "ecs:ListTagsForResource",
+      "Resource": "arn:aws:ecs:@REGION@:@ACCOUNT_ID@:task-definition/@NAME_PREFIX@-*"
+    },
+    {
+      "Sid": "ScheduleGroup",
+      "Effect": "Allow",
+      "Action": [
+        "scheduler:GetScheduleGroup",
+        "scheduler:ListTagsForResource"
+      ],
+      "Resource": "arn:aws:scheduler:@REGION@:@ACCOUNT_ID@:schedule-group/@NAME_PREFIX@"
+    },
+    {
+      "Sid": "ReadsAwsAcceptsOnlyOnEveryResource",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:DescribeAccountAttributes",
+        "ec2:DescribeAvailabilityZones",
+        "ec2:DescribeInternetGateways",
+        "ec2:DescribeNetworkAcls",
+        "ec2:DescribeNetworkInterfaces",
+        "ec2:DescribeRouteTables",
+        "ec2:DescribeSecurityGroupRules",
+        "ec2:DescribeSecurityGroups",
+        "ec2:DescribeSubnets",
+        "ec2:DescribeVpcAttribute",
+        "ec2:DescribeVpcs",
+        "ecs:DescribeTaskDefinition",
+        "kms:DescribeKey",
+        "logs:DescribeLogGroups",
+        "sns:GetSubscriptionAttributes"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "@REGION@"
+        }
+      }
+    },
+    {
+      "Sid": "ServiceRoles",
+      "Effect": "Allow",
+      "Action": [
+        "iam:Get*",
+        "iam:List*"
+      ],
+      "Resource": "arn:aws:iam::@ACCOUNT_ID@:role/@NAME_PREFIX@-*"
+    },
+    {
+      "Sid": "PostgresReadBackByResourceId",
+      "Effect": "Allow",
+      "Action": "rds:DescribeDBInstances",
+      "Resource": "arn:aws:rds:@REGION@:@ACCOUNT_ID@:db:*"
+    },
+    {
+      "Sid": "OptionalPostgres",
+      "Effect": "Allow",
+      "Action": [
+        "rds:Describe*",
+        "rds:ListTagsForResource"
+      ],
+      "Resource": [
+        "arn:aws:rds:@REGION@:@ACCOUNT_ID@:db:@RDS_IDENTIFIER@",
+        "arn:aws:rds:@REGION@:@ACCOUNT_ID@:og:default:postgres-*",
+        "arn:aws:rds:@REGION@:@ACCOUNT_ID@:pg:@RDS_IDENTIFIER@-*",
+        "arn:aws:rds:@REGION@:@ACCOUNT_ID@:snapshot:@RDS_IDENTIFIER@-final-*",
+        "arn:aws:rds:@REGION@:@ACCOUNT_ID@:subgrp:@RDS_IDENTIFIER@-*"
+      ]
+    }
+  ]
+}

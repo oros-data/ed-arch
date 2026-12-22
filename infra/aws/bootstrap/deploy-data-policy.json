@@ -1,0 +1,256 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "Topic",
+      "Effect": "Allow",
+      "Action": [
+        "sns:CreateTopic",
+        "sns:DeleteTopic",
+        "sns:GetTopicAttributes",
+        "sns:ListTagsForResource",
+        "sns:SetTopicAttributes",
+        "sns:TagResource",
+        "sns:UntagResource"
+      ],
+      "Resource": "arn:aws:sns:@REGION@:@ACCOUNT_ID@:@SNS_TOPIC@"
+    },
+    {
+      "Sid": "SubscribeOnlyTheQueueToTheTopic",
+      "Effect": "Allow",
+      "Action": "sns:Subscribe",
+      "Resource": "arn:aws:sns:@REGION@:@ACCOUNT_ID@:@SNS_TOPIC@",
+      "Condition": {
+        "StringEquals": {
+          "sns:Protocol": "sqs",
+          "sns:Endpoint": "arn:aws:sqs:@REGION@:@ACCOUNT_ID@:@SQS_QUEUE@"
+        }
+      }
+    },
+    {
+      "Sid": "TopicSubscriptions",
+      "Effect": "Allow",
+      "Action": [
+        "sns:GetSubscriptionAttributes",
+        "sns:SetSubscriptionAttributes",
+        "sns:Unsubscribe"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "@REGION@"
+        }
+      }
+    },
+    {
+      "Sid": "Queues",
+      "Effect": "Allow",
+      "Action": [
+        "sqs:CreateQueue",
+        "sqs:DeleteQueue",
+        "sqs:GetQueueAttributes",
+        "sqs:GetQueueUrl",
+        "sqs:ListDeadLetterSourceQueues",
+        "sqs:ListQueueTags",
+        "sqs:SetQueueAttributes",
+        "sqs:TagQueue",
+        "sqs:UntagQueue"
+      ],
+      "Resource": [
+        "arn:aws:sqs:@REGION@:@ACCOUNT_ID@:@SQS_QUEUE@",
+        "arn:aws:sqs:@REGION@:@ACCOUNT_ID@:@SQS_DEAD_LETTER_QUEUE@"
+      ]
+    },
+    {
+      "Sid": "ReceiptsTable",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:CreateTable",
+        "dynamodb:DeleteTable",
+        "dynamodb:DescribeContinuousBackups",
+        "dynamodb:DescribeTable",
+        "dynamodb:DescribeTimeToLive",
+        "dynamodb:GetResourcePolicy",
+        "dynamodb:ListTagsOfResource",
+        "dynamodb:TagResource",
+        "dynamodb:UntagResource",
+        "dynamodb:UpdateContinuousBackups",
+        "dynamodb:UpdateTable",
+        "dynamodb:UpdateTimeToLive"
+      ],
+      "Resource": [
+        "arn:aws:dynamodb:@REGION@:@ACCOUNT_ID@:table/@DYNAMODB_TABLE@",
+        "arn:aws:dynamodb:@REGION@:@ACCOUNT_ID@:table/@DYNAMODB_TABLE@-reprocessor-checkpoints"
+      ]
+    },
+    {
+      "Sid": "SecretsWithoutTheirValues",
+      "Effect": "Allow",
+      "Action": [
+        "secretsmanager:CreateSecret",
+        "secretsmanager:DeleteSecret",
+        "secretsmanager:DescribeSecret",
+        "secretsmanager:GetResourcePolicy",
+        "secretsmanager:ListSecretVersionIds",
+        "secretsmanager:RestoreSecret",
+        "secretsmanager:TagResource",
+        "secretsmanager:UntagResource",
+        "secretsmanager:UpdateSecret"
+      ],
+      "Resource": [
+        "arn:aws:secretsmanager:@REGION@:@ACCOUNT_ID@:secret:@ENCRYPTION_KEYRING_SECRET@-??????",
+        "arn:aws:secretsmanager:@REGION@:@ACCOUNT_ID@:secret:@BLIND_INDEX_KEYRING_SECRET@-??????",
+        "arn:aws:secretsmanager:@REGION@:@ACCOUNT_ID@:secret:@SMOKE_TOKEN_SECRET@-??????"
+      ]
+    },
+    {
+      "Sid": "PostgresMasterSecretCreatedByRds",
+      "Effect": "Allow",
+      "Action": [
+        "secretsmanager:CreateSecret",
+        "secretsmanager:TagResource"
+      ],
+      "Resource": "arn:aws:secretsmanager:@REGION@:@ACCOUNT_ID@:secret:rds!db-*"
+    },
+    {
+      "Sid": "ImageRepositories",
+      "Effect": "Allow",
+      "Action": [
+        "ecr:CreateRepository",
+        "ecr:DeleteRepository",
+        "ecr:DeleteRepositoryPolicy",
+        "ecr:Describe*",
+        "ecr:GetLifecyclePolicy",
+        "ecr:GetRepositoryPolicy",
+        "ecr:List*",
+        "ecr:PutImageScanningConfiguration",
+        "ecr:PutImageTagMutability",
+        "ecr:SetRepositoryPolicy",
+        "ecr:TagResource",
+        "ecr:UntagResource"
+      ],
+      "Resource": "arn:aws:ecr:@REGION@:@ACCOUNT_ID@:repository/@ECR_REPOSITORY_PREFIX@/*"
+    },
+    {
+      "Sid": "SmokeTestStoresAndPublishesAReceipt",
+      "Effect": "Allow",
+      "Action": [
+        "dynamodb:PutItem",
+        "sns:Publish"
+      ],
+      "Resource": [
+        "arn:aws:dynamodb:@REGION@:@ACCOUNT_ID@:table/@DYNAMODB_TABLE@",
+        "arn:aws:sns:@REGION@:@ACCOUNT_ID@:@SNS_TOPIC@"
+      ]
+    },
+    {
+      "Sid": "PushImages",
+      "Effect": "Allow",
+      "Action": [
+        "ecr:BatchCheckLayerAvailability",
+        "ecr:CompleteLayerUpload",
+        "ecr:InitiateLayerUpload",
+        "ecr:PutImage",
+        "ecr:UploadLayerPart"
+      ],
+      "Resource": "arn:aws:ecr:@REGION@:@ACCOUNT_ID@:repository/@ECR_REPOSITORY_PREFIX@/*"
+    },
+    {
+      "Sid": "LogGroups",
+      "Effect": "Allow",
+      "Action": [
+        "logs:CreateLogGroup",
+        "logs:DeleteLogGroup",
+        "logs:DeleteRetentionPolicy",
+        "logs:ListTagsForResource",
+        "logs:ListTagsLogGroup",
+        "logs:PutRetentionPolicy",
+        "logs:TagLogGroup",
+        "logs:TagResource",
+        "logs:UntagLogGroup",
+        "logs:UntagResource"
+      ],
+      "Resource": [
+        "arn:aws:logs:@REGION@:@ACCOUNT_ID@:log-group:/aws/lambda/@NAME_PREFIX@-receiver",
+        "arn:aws:logs:@REGION@:@ACCOUNT_ID@:log-group:/aws/lambda/@NAME_PREFIX@-receiver:*",
+        "arn:aws:logs:@REGION@:@ACCOUNT_ID@:log-group:/ecs/@NAME_PREFIX@-*"
+      ]
+    },
+    {
+      "Sid": "AlarmsNotifyingOnlySnsTopics",
+      "Effect": "Allow",
+      "Action": [
+        "cloudwatch:DeleteAlarms",
+        "cloudwatch:DescribeAlarms",
+        "cloudwatch:ListTagsForResource",
+        "cloudwatch:PutMetricAlarm",
+        "cloudwatch:TagResource",
+        "cloudwatch:UntagResource"
+      ],
+      "Resource": "arn:aws:cloudwatch:@REGION@:@ACCOUNT_ID@:alarm:@NAME_PREFIX@-*",
+      "Condition": {
+        "ForAllValues:ArnLike": {
+          "cloudwatch:AlarmActions": "arn:aws:sns:@REGION@:@ACCOUNT_ID@:*"
+        }
+      }
+    },
+    {
+      "Sid": "PostgresReadBackByResourceId",
+      "Effect": "Allow",
+      "Action": "rds:DescribeDBInstances",
+      "Resource": "arn:aws:rds:@REGION@:@ACCOUNT_ID@:db:*"
+    },
+    {
+      "Sid": "OptionalPostgres",
+      "Effect": "Allow",
+      "Action": [
+        "rds:AddTagsToResource",
+        "rds:CreateDBInstance",
+        "rds:CreateDBParameterGroup",
+        "rds:CreateDBSnapshot",
+        "rds:CreateDBSubnetGroup",
+        "rds:DeleteDBInstance",
+        "rds:DeleteDBParameterGroup",
+        "rds:DeleteDBSubnetGroup",
+        "rds:Describe*",
+        "rds:ListTagsForResource",
+        "rds:ModifyDBInstance",
+        "rds:ModifyDBParameterGroup",
+        "rds:ModifyDBSubnetGroup",
+        "rds:RemoveTagsFromResource"
+      ],
+      "Resource": [
+        "arn:aws:rds:@REGION@:@ACCOUNT_ID@:db:@RDS_IDENTIFIER@",
+        "arn:aws:rds:@REGION@:@ACCOUNT_ID@:og:default:postgres-*",
+        "arn:aws:rds:@REGION@:@ACCOUNT_ID@:pg:@RDS_IDENTIFIER@-*",
+        "arn:aws:rds:@REGION@:@ACCOUNT_ID@:snapshot:@RDS_IDENTIFIER@-final-*",
+        "arn:aws:rds:@REGION@:@ACCOUNT_ID@:subgrp:@RDS_IDENTIFIER@-*"
+      ]
+    },
+    {
+      "Sid": "NeverAPostgresMasterPasswordOutsideSecretsManager",
+      "Effect": "Deny",
+      "Action": [
+        "rds:CreateDBInstance",
+        "rds:ModifyDBInstance"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "Bool": {
+          "rds:ManageMasterUserPassword": "false"
+        }
+      }
+    },
+    {
+      "Sid": "NeverCreatePostgresWithoutTheManagedPassword",
+      "Effect": "Deny",
+      "Action": "rds:CreateDBInstance",
+      "Resource": "*",
+      "Condition": {
+        "Null": {
+          "rds:ManageMasterUserPassword": "true"
+        }
+      }
+    }
+  ]
+}

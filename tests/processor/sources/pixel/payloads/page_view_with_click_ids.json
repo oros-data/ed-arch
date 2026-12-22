@@ -1,0 +1,44 @@
+{
+  "data": {
+    "event_info": {
+      "event_time": "2026-10-22T19:42:19.148-03:00",
+      "event_id": "66666666-6666-4666-8666-666666666666",
+      "name": "page_view",
+      "properties": {
+        "utm_source": "meta",
+        "utm_medium": "cpc",
+        "utm_campaign": "launch",
+        "utm_content": "ad-1",
+        "utm_term": "data api",
+        "utm_target": null,
+        "page_title": "Pricing",
+        "page_url": "https://example.com/pricing?utm_source=meta",
+        "referrer": "https://example.com/",
+        "width": 1920,
+        "height": 1080
+      },
+      "source": "core"
+    },
+    "identity_info": {
+      "or_anon_id": "22222222-2222-4222-8222-222222222222",
+      "session_id": "33333333-3333-4333-8333-333333333333",
+      "window_id": "44444444-4444-4444-8444-444444444444",
+      "session_start": "2026-10-22T22:42:19.148Z",
+      "userAgent": "Mozilla/5.0 (X11; Linux x86_64; rv:100.0) Gecko/20100101 Firefox/100.0",
+      "ip": "2001:DB8:0:0::7",
+      "fbc": " fb.1.1700000000000.TESTCLID.MixedCase ",
+      "fbp": "fb.1.1700000000000.1000000001",
+      "gclid": " SYNTHETICGCLID0001 ",
+      "wbraid": null,
+      "gbraid": null,
+      "ttclid": null,
+      "ga": null,
+      "gid": null,
+      "gcl_au": null,
+      "gbuuid": "55555555-5555-4555-8555-555555555555",
+      "FPID": null,
+      "FPLC": "SYNTHETICFPLC",
+      "shopify_y": null
+    }
+  }
+}

@@ -1,0 +1,231 @@
+name: deploy-aws
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+concurrency:
+  group: deploy-aws
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  TOFU_VERSION: "1.11.6"
+  PYTHON_VERSION: "3.13.17"
+  AWS_CLI_VERSION: "2.32.0"
+  AWS_CLI_SHA256: "2e57ed5587de3789d39841c0f309134ccc13a215af597c7739f7102deca30dad"
+  AWS_REGION: ${{ vars.AWS_REGION }}
+  AWS_STATE_BUCKET: ${{ vars.AWS_STATE_BUCKET }}
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+  TF_VAR_account_id: ${{ vars.AWS_ACCOUNT_ID }}
+  TF_VAR_region: ${{ vars.AWS_REGION }}
+  TF_VAR_rds_postgres: ${{ vars.AWS_RDS_POSTGRES || '{}' }}
+  TF_VAR_state_bucket: ${{ vars.AWS_STATE_BUCKET }}
+
+jobs:
+  infra:
+    name: Apply infra/aws and check the secrets
+    if: vars.AWS_DEPLOY_ROLE_ARN != ''
+    runs-on: ${{ vars.DEPLOY_RUNNER || 'ubuntu-24.04' }}
+    outputs:
+      registry: ${{ steps.base.outputs.REGISTRY }}
+      ecs_cluster: ${{ steps.base.outputs.ECS_CLUSTER }}
+      task_subnets: ${{ steps.base.outputs.TASK_SUBNETS }}
+      database_task_security_groups: ${{ steps.base.outputs.DATABASE_TASK_SECURITY_GROUPS }}
+      task_assign_public_ip: ${{ steps.base.outputs.TASK_ASSIGN_PUBLIC_IP }}
+      smoke_token_secret_name: ${{ steps.base.outputs.SMOKE_TOKEN_SECRET_NAME }}
+      dynamodb_table: ${{ steps.base.outputs.DYNAMODB_TABLE }}
+      sns_topic_arn: ${{ steps.base.outputs.SNS_TOPIC_ARN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-session-name: deploy-aws-${{ github.run_id }}
+          aws-region: ${{ vars.AWS_REGION }}
+          allowed-account-ids: ${{ vars.AWS_ACCOUNT_ID }}
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4
+        with:
+          tofu_version: ${{ env.TOFU_VERSION }}
+          tofu_wrapper: false
+      - name: tofu init
+        run: tofu -chdir=infra/aws init -backend-config="bucket=$AWS_STATE_BUCKET" -backend-config="region=$AWS_REGION"
+      - name: tofu plan
+        run: tofu -chdir=infra/aws plan -out=base.tfplan
+      - name: tofu apply
+        run: tofu -chdir=infra/aws apply base.tfplan
+      - name: Read the outputs
+        id: base
+        run: |
+          outputs="$(infra/aws/deploy/base_outputs.sh)"
+          printf '%s\n' "$outputs" | tee -a "$GITHUB_OUTPUT"
+      - name: Install the AWS CLI
+        run: infra/aws/deploy/install_aws_cli.sh
+      - name: Check that every secret has a value
+        env:
+          REQUIRED_SECRET_ARNS: ${{ steps.base.outputs.REQUIRED_SECRET_ARNS }}
+        run: infra/aws/deploy/verify_secrets.sh
+
+  images:
+    name: Build and push the images
+    needs: infra
+    runs-on: ${{ vars.DEPLOY_RUNNER || 'ubuntu-24.04' }}
+    outputs:
+      image_tag: ${{ steps.push.outputs.image_tag }}
+      receiver_digest: ${{ steps.push.outputs.receiver_digest }}
+      processor_digest: ${{ steps.push.outputs.processor_digest }}
+      reprocessor_digest: ${{ steps.push.outputs.reprocessor_digest }}
+      migrator_digest: ${{ steps.push.outputs.migrator_digest }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-session-name: deploy-aws-${{ github.run_id }}
+          aws-region: ${{ vars.AWS_REGION }}
+          allowed-account-ids: ${{ vars.AWS_ACCOUNT_ID }}
+      - name: Install the AWS CLI
+        run: infra/aws/deploy/install_aws_cli.sh
+      - name: Build and push
+        id: push
+        env:
+          REGISTRY: ${{ needs.infra.outputs.registry }}
+        run: |
+          pushed="$(infra/aws/deploy/push_images.sh)"
+          for key in image_tag receiver_digest processor_digest reprocessor_digest migrator_digest; do
+            if ! printf '%s\n' "$pushed" | grep -q "^$key=."; then
+              echo "push_images.sh printed no $key; read its output above" >&2
+              exit 1
+            fi
+          done
+          printf '%s\n' "$pushed" >> "$GITHUB_OUTPUT"
+
+  migrate:
+    name: Run the migrations and grants as an ECS task
+    needs: [infra, images]
+    runs-on: ${{ vars.DEPLOY_RUNNER || 'ubuntu-24.04' }}
+    outputs:
+      migrator_task_definition_arn: ${{ steps.task.outputs.migrator_task_definition_arn }}
+    env:
+      TF_VAR_image_digest: ${{ needs.images.outputs.migrator_digest }}
+      ECS_CLUSTER: ${{ needs.infra.outputs.ecs_cluster }}
+      TASK_SUBNETS: ${{ needs.infra.outputs.task_subnets }}
+      TASK_SECURITY_GROUPS: ${{ needs.infra.outputs.database_task_security_groups }}
+      TASK_ASSIGN_PUBLIC_IP: ${{ needs.infra.outputs.task_assign_public_ip }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-session-name: deploy-aws-${{ github.run_id }}
+          aws-region: ${{ vars.AWS_REGION }}
+          allowed-account-ids: ${{ vars.AWS_ACCOUNT_ID }}
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4
+        with:
+          tofu_version: ${{ env.TOFU_VERSION }}
+          tofu_wrapper: false
+      - name: tofu init
+        run: tofu -chdir=infra/aws/migration init -backend-config="bucket=$AWS_STATE_BUCKET" -backend-config="region=$AWS_REGION"
+      - name: tofu plan
+        run: tofu -chdir=infra/aws/migration plan -out=migration.tfplan
+      - name: tofu apply
+        run: tofu -chdir=infra/aws/migration apply migration.tfplan
+      - name: Read the task definition
+        id: task
+        run: |
+          arn="$(tofu -chdir=infra/aws/migration output -raw migrator_task_definition_arn)"
+          if [ -z "$arn" ]; then
+            echo "tofu printed an empty migrator_task_definition_arn; check the migration apply above" >&2
+            exit 1
+          fi
+          echo "migrator_task_definition_arn=$arn" >> "$GITHUB_OUTPUT"
+      - name: Install the AWS CLI
+        run: infra/aws/deploy/install_aws_cli.sh
+      - name: alembic upgrade head, alembic check, processor grants
+        env:
+          MIGRATOR_TASK_DEFINITION_ARN: ${{ steps.task.outputs.migrator_task_definition_arn }}
+        run: infra/aws/deploy/run_task.sh "$MIGRATOR_TASK_DEFINITION_ARN" migrator
+
+  services:
+    name: Deploy the receiver function and the processor service
+    needs: [infra, images, migrate]
+    runs-on: ${{ vars.DEPLOY_RUNNER || 'ubuntu-24.04' }}
+    outputs:
+      receiver_url: ${{ steps.read.outputs.receiver_url }}
+    env:
+      TF_VAR_image_digests: '{receiver = "${{ needs.images.outputs.receiver_digest }}", processor = "${{ needs.images.outputs.processor_digest }}", reprocessor = "${{ needs.images.outputs.reprocessor_digest }}"}'
+      ECS_CLUSTER: ${{ needs.infra.outputs.ecs_cluster }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-session-name: deploy-aws-${{ github.run_id }}
+          aws-region: ${{ vars.AWS_REGION }}
+          allowed-account-ids: ${{ vars.AWS_ACCOUNT_ID }}
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4
+        with:
+          tofu_version: ${{ env.TOFU_VERSION }}
+          tofu_wrapper: false
+      - name: tofu init
+        run: tofu -chdir=infra/aws/services init -backend-config="bucket=$AWS_STATE_BUCKET" -backend-config="region=$AWS_REGION"
+      - name: tofu plan
+        run: tofu -chdir=infra/aws/services plan -out=services.tfplan
+      - name: tofu apply
+        run: tofu -chdir=infra/aws/services apply services.tfplan
+      - name: Read the outputs
+        id: read
+        run: |
+          for pair in receiver_url=receiver_url PROCESSOR_SERVICE=processor_service PROCESSOR_TASK_DEFINITION_ARN=processor_task_definition_arn; do
+            value="$(tofu -chdir=infra/aws/services output -raw "${pair#*=}")"
+            if [ -z "$value" ]; then
+              echo "tofu printed an empty ${pair#*=}; check the services apply above" >&2
+              exit 1
+            fi
+            echo "${pair%%=*}=$value" >> "$GITHUB_OUTPUT"
+          done
+      - name: Install the AWS CLI
+        run: infra/aws/deploy/install_aws_cli.sh
+      - name: Wait for the processor rollout
+        env:
+          PROCESSOR_SERVICE: ${{ steps.read.outputs.PROCESSOR_SERVICE }}
+          PROCESSOR_TASK_DEFINITION_ARN: ${{ steps.read.outputs.PROCESSOR_TASK_DEFINITION_ARN }}
+        run: infra/aws/deploy/wait_processor.sh
+
+  smoke:
+    name: Smoke test, one receipt to a Postgres row
+    needs: [infra, migrate, services]
+    runs-on: ${{ vars.DEPLOY_RUNNER || 'ubuntu-24.04' }}
+    env:
+      ECS_CLUSTER: ${{ needs.infra.outputs.ecs_cluster }}
+      TASK_SUBNETS: ${{ needs.infra.outputs.task_subnets }}
+      TASK_SECURITY_GROUPS: ${{ needs.infra.outputs.database_task_security_groups }}
+      TASK_ASSIGN_PUBLIC_IP: ${{ needs.infra.outputs.task_assign_public_ip }}
+      SMOKE_MIGRATOR_TASK_DEFINITION: ${{ needs.migrate.outputs.migrator_task_definition_arn }}
+      SMOKE_TOKEN_SECRET_NAME: ${{ needs.infra.outputs.smoke_token_secret_name }}
+      RECEIPT_STORE: dynamodb
+      DYNAMODB_TABLE: ${{ needs.infra.outputs.dynamodb_table }}
+      MESSAGING: aws
+      SNS_TOPIC_ARN: ${{ needs.infra.outputs.sns_topic_arn }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          role-session-name: deploy-aws-${{ github.run_id }}
+          aws-region: ${{ vars.AWS_REGION }}
+          allowed-account-ids: ${{ vars.AWS_ACCOUNT_ID }}
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+      - name: Install the test dependencies
+        run: pip install -r tests/requirements.txt
+      - name: Install the AWS CLI
+        run: infra/aws/deploy/install_aws_cli.sh
+      - name: Store and publish a receipt and follow it to Postgres
+        run: python -m pytest tests/deploy/test_smoke_aws.py -v

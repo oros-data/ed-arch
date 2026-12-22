@@ -1,0 +1,185 @@
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {
+      "Sid": "StateBucket",
+      "Effect": "Allow",
+      "Action": "s3:ListBucket",
+      "Resource": "arn:aws:s3:::@STATE_BUCKET@"
+    },
+    {
+      "Sid": "StateAndLockObjects",
+      "Effect": "Allow",
+      "Action": [
+        "s3:DeleteObject",
+        "s3:GetObject",
+        "s3:PutObject"
+      ],
+      "Resource": "arn:aws:s3:::@STATE_BUCKET@/ed-arch/*"
+    },
+    {
+      "Sid": "ServiceRoles",
+      "Effect": "Allow",
+      "Action": [
+        "iam:DeleteRole",
+        "iam:Get*",
+        "iam:List*",
+        "iam:TagRole",
+        "iam:UntagRole",
+        "iam:UpdateAssumeRolePolicy",
+        "iam:UpdateRole",
+        "iam:UpdateRoleDescription"
+      ],
+      "Resource": "arn:aws:iam::@ACCOUNT_ID@:role/@NAME_PREFIX@-*"
+    },
+    {
+      "Sid": "ServiceRolesOnlyWithTheBoundary",
+      "Effect": "Allow",
+      "Action": [
+        "iam:AttachRolePolicy",
+        "iam:CreateRole",
+        "iam:DeleteRolePolicy",
+        "iam:DetachRolePolicy",
+        "iam:PutRolePermissionsBoundary",
+        "iam:PutRolePolicy"
+      ],
+      "Resource": "arn:aws:iam::@ACCOUNT_ID@:role/@NAME_PREFIX@-*",
+      "Condition": {
+        "StringEquals": {
+          "iam:PermissionsBoundary": "arn:aws:iam::@ACCOUNT_ID@:policy/@BOUNDARY_POLICY@"
+        }
+      }
+    },
+    {
+      "Sid": "PassTheReceiverRoleToLambda",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": "arn:aws:iam::@ACCOUNT_ID@:role/@NAME_PREFIX@-receiver",
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "lambda.amazonaws.com"
+        }
+      }
+    },
+    {
+      "Sid": "PassTheTaskRolesToEcs",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": [
+        "arn:aws:iam::@ACCOUNT_ID@:role/@NAME_PREFIX@-db-users-execution",
+        "arn:aws:iam::@ACCOUNT_ID@:role/@NAME_PREFIX@-ecs-execution",
+        "arn:aws:iam::@ACCOUNT_ID@:role/@NAME_PREFIX@-migrator",
+        "arn:aws:iam::@ACCOUNT_ID@:role/@NAME_PREFIX@-processor",
+        "arn:aws:iam::@ACCOUNT_ID@:role/@NAME_PREFIX@-reprocessor",
+        "arn:aws:iam::@ACCOUNT_ID@:role/@NAME_PREFIX@-scheduled"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "ecs-tasks.amazonaws.com"
+        }
+      }
+    },
+    {
+      "Sid": "PassTheSchedulerRoleToScheduler",
+      "Effect": "Allow",
+      "Action": "iam:PassRole",
+      "Resource": "arn:aws:iam::@ACCOUNT_ID@:role/@NAME_PREFIX@-scheduler",
+      "Condition": {
+        "StringEquals": {
+          "iam:PassedToService": "scheduler.amazonaws.com"
+        }
+      }
+    },
+    {
+      "Sid": "ServiceLinkedRoles",
+      "Effect": "Allow",
+      "Action": "iam:CreateServiceLinkedRole",
+      "Resource": [
+        "arn:aws:iam::@ACCOUNT_ID@:role/aws-service-role/ecs.amazonaws.com/*",
+        "arn:aws:iam::@ACCOUNT_ID@:role/aws-service-role/rds.amazonaws.com/*"
+      ],
+      "Condition": {
+        "StringEquals": {
+          "iam:AWSServiceName": [
+            "ecs.amazonaws.com",
+            "rds.amazonaws.com"
+          ]
+        }
+      }
+    },
+    {
+      "Sid": "ReadsAwsAcceptsOnlyOnEveryResource",
+      "Effect": "Allow",
+      "Action": [
+        "ec2:DescribeAccountAttributes",
+        "ec2:DescribeAvailabilityZones",
+        "ec2:DescribeInternetGateways",
+        "ec2:DescribeNetworkAcls",
+        "ec2:DescribeNetworkInterfaces",
+        "ec2:DescribeRouteTables",
+        "ec2:DescribeSecurityGroupRules",
+        "ec2:DescribeSecurityGroups",
+        "ec2:DescribeSubnets",
+        "ec2:DescribeVpcAttribute",
+        "ec2:DescribeVpcs",
+        "ecs:DescribeTaskDefinition",
+        "kms:DescribeKey",
+        "logs:DescribeLogGroups"
+      ],
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "@REGION@"
+        }
+      }
+    },
+    {
+      "Sid": "RegistryToken",
+      "Effect": "Allow",
+      "Action": "ecr:GetAuthorizationToken",
+      "Resource": "*",
+      "Condition": {
+        "StringEquals": {
+          "aws:RequestedRegion": "@REGION@"
+        }
+      }
+    },
+    {
+      "Sid": "NeverTheBootstrapRoles",
+      "Effect": "Deny",
+      "Action": "iam:*",
+      "Resource": [
+        "arn:aws:iam::@ACCOUNT_ID@:role/@DEPLOY_ROLE@",
+        "arn:aws:iam::@ACCOUNT_ID@:role/@PLAN_ROLE@"
+      ]
+    },
+    {
+      "Sid": "NeverRemoveTheBoundary",
+      "Effect": "Deny",
+      "Action": "iam:DeleteRolePermissionsBoundary",
+      "Resource": "arn:aws:iam::@ACCOUNT_ID@:role/@NAME_PREFIX@-*"
+    },
+    {
+      "Sid": "NeverChangeTheBoundaryPolicy",
+      "Effect": "Deny",
+      "Action": "iam:*",
+      "Resource": "arn:aws:iam::@ACCOUNT_ID@:policy/@BOUNDARY_POLICY@"
+    },
+    {
+      "Sid": "NeverChangeTheDeployPolicies",
+      "Effect": "Deny",
+      "Action": "iam:*",
+      "Resource": "arn:aws:iam::@ACCOUNT_ID@:policy/@DEPLOY_ROLE@-*"
+    },
+    {
+      "Sid": "NeverAssumeARole",
+      "Effect": "Deny",
+      "Action": [
+        "sts:AssumeRole",
+        "sts:AssumeRoleWithSAML",
+        "sts:AssumeRoleWithWebIdentity"
+      ],
+      "Resource": "*"
+    }
+  ]
+}
