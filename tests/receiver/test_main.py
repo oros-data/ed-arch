@@ -275,11 +275,17 @@ def test_rejected_body_logs_warning_with_reason(client, store, receiver_log, raw
 
 
 DYNAMODB_ITEM_LIMIT_BYTES = 400 * 1024
+SIZED_BODY_FILL = "~"
 
 
 def json_body_of_size(size):
-    """Return a JSON string literal of exactly size bytes."""
-    return b'"' + b"a" * (size - 2) + b'"'
+    """Return a JSON string literal of exactly size bytes, filled with SIZED_BODY_FILL.
+
+    The fill is neither a hex digit nor allowed by lib.logs.REQUEST_ID_PATTERN,
+    so no request id the receiver generates or accepts can contain it, and a
+    log that does contain it holds part of the body.
+    """
+    return b'"' + SIZED_BODY_FILL.encode() * (size - 2) + b'"'
 
 
 def test_body_at_the_limit_is_stored(client, store, published):
@@ -300,7 +306,7 @@ def test_body_over_the_limit_answers_413_and_stores_nothing(client, store, publi
     [line] = receiver_lines(receiver_log, logging.WARNING)
     assert "status=413 reason=body_too_large project=acme source=pixel" in line
     assert f"body_bytes={main.MAX_BODY_BYTES + 1} max_body_bytes={main.MAX_BODY_BYTES}" in line
-    assert "aaaa" not in receiver_log.text
+    assert SIZED_BODY_FILL not in receiver_log.text
 
 
 def test_chunked_body_over_the_limit_is_refused_without_reading_it_all(client, store):
